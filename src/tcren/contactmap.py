@@ -1,7 +1,8 @@
 """Residue-level contact map and interface partitioning.
 
 A :class:`ContactMap` wraps separate annotated endpoint views and selects the
-three biological interfaces (TCR↔peptide, TCR↔MHC, peptide↔MHC). The TCR↔peptide
+biological interfaces (TCR↔peptide, TCR↔MHC, peptide↔MHC, and the TCR's own
+α↔β chain pairing). The TCR↔peptide
 interface is the central object for scoring and reproduces the schema of
 ``data/contact_maps_PDB.csv`` once chains and regions are annotated.
 """
@@ -20,16 +21,33 @@ from .contacts.geometry import peptide_internal_contacts
 from .contacts.table import tidy_contacts
 from .structure.model import MHC_TYPES, PEPTIDE_TYPE, RECEPTOR_TYPES, Structure
 
-Interface = Literal["tcr_peptide", "tcr_mhc", "peptide_mhc"]
+Interface = Literal["tcr_peptide", "tcr_mhc", "peptide_mhc", "tcr_tcr"]
 _INTERFACE_ROLES = {
     "tcr_peptide": (RECEPTOR_TYPES, (PEPTIDE_TYPE,)),
     "tcr_mhc": (RECEPTOR_TYPES, MHC_TYPES),
     "peptide_mhc": ((PEPTIDE_TYPE,), MHC_TYPES),
+    # The receptor's own two chains. Receptor on both sides, so the role test alone would
+    # also return each chain's contacts with itself; :func:`_cross_chain` removes those.
+    "tcr_tcr": (RECEPTOR_TYPES, RECEPTOR_TYPES),
 }
+
+#: Interfaces whose two sides are drawn from the same role set, and which therefore need
+#: the within-chain contacts removed before they mean anything.
+_SELF_PAIRED = ("tcr_tcr",)
 
 
 def _has_roles(from_types: tuple[str, ...], to_types: tuple[str, ...]) -> pl.Expr:
     return pl.col("chain.type.from").is_in(from_types) & pl.col("chain.type.to").is_in(to_types)
+
+
+def _cross_chain() -> pl.Expr:
+    """Keep residue pairs that span two different chains of the complex.
+
+    Chain *id*, not chain *type*: a complex may carry two copies of one receptor, and a
+    gamma-delta or TCR-mimic Fab pairs two chains whose types differ from the alpha-beta
+    case. The id is what distinguishes one polypeptide from another in every one of them.
+    """
+    return pl.col("chain.id.from") != pl.col("chain.id.to")
 
 #: TCR region sets selectable on the ``from`` (TCR) side of an interface. ``"all"`` (no
 #: filter) is the default and reproduces the legacy behaviour byte-for-byte; ``"cdr"`` keeps
@@ -147,11 +165,14 @@ class ContactMap:
         """Return the contacts of one interface with within-region positions.
 
         Args:
-            which: ``"tcr_peptide"``, ``"tcr_mhc"`` or ``"peptide_mhc"``.
+            which: ``"tcr_peptide"``, ``"tcr_mhc"``, ``"peptide_mhc"`` or ``"tcr_tcr"``
+                (the receptor's own two chains, within-chain pairs removed).
             tcr_regions: which TCR regions to keep on the ``from`` (TCR) side —
                 ``"all"`` (default, no filter; legacy behaviour), ``"cdr"`` (CDR1–CDR3
                 only), or ``"cdr+fr"`` (CDR1–CDR3 plus FR1–FR3). Has no effect on
-                ``"peptide_mhc"`` (no TCR side).
+                ``"peptide_mhc"`` (no TCR side). For ``"tcr_tcr"`` it filters the
+                ``from`` side only, so an alpha-CDR1 to beta-FR3 contact survives
+                ``"cdr"``: the partner chain keeps every region.
 
         Returns:
             Filtered contacts with added ``pos.from``/``pos.to`` columns.
@@ -164,9 +185,11 @@ class ContactMap:
             return cached
         if which not in _INTERFACE_ROLES:
             raise ValueError(f"unknown interface {which!r}")
-        if which != "tcr_peptide":
+        if which not in ("tcr_peptide", "tcr_tcr"):
             self._warn_if_mhc_unannotated(which)
         sel = self._interface(*_INTERFACE_ROLES[which])
+        if which in _SELF_PAIRED:
+            sel = sel.filter(_cross_chain())
         if which == "peptide_mhc":
             self._iface_cache[key] = sel
             return sel
@@ -178,9 +201,17 @@ class ContactMap:
         return sel
 
     def labeled_contacts(self) -> pl.DataFrame:
-        """Label the biological interface of each existing view, in either direction."""
+        """Label the biological interface of each existing view, in either direction.
+
+        A self-paired interface carries its cross-chain restriction here too, so a
+        residue pair within one receptor chain stays unlabelled rather than being called
+        ``tcr_tcr``: the two sides of that interface are two polypeptides, not two
+        regions of one.
+        """
         return self.contacts.with_columns(pl.coalesce([
-            pl.when(_has_roles(source, target) | _has_roles(target, source)).then(pl.lit(which))
+            pl.when((_has_roles(source, target) | _has_roles(target, source))
+                    & (_cross_chain() if which in _SELF_PAIRED else pl.lit(True)))
+            .then(pl.lit(which))
             for which, (source, target) in _INTERFACE_ROLES.items()
         ]).alias("interface"))
 

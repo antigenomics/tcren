@@ -1,0 +1,76 @@
+{
+  "built": "2026-12-03",
+  "builder": "scripts/build_imgt_contact_atlas.py",
+  "command": [
+    "/Users/mikesh/vcs/code/tcren/.venv/bin/python",
+    "scripts/build_imgt_contact_atlas.py",
+    "--structures",
+    "data/contact-observations-20261018-a/native.txt",
+    "--out",
+    "data/imgt-contact-atlas-20261203",
+    "--threads",
+    "0"
+  ],
+  "organism_requested": "human",
+  "organism_resolved": "per structure, from classify_chains species autodetection",
+  "contact_cutoff_angstrom": 5.0,
+  "structures_listed": 370,
+  "structures_parsed": 370,
+  "structure_manifest": "data/contact-observations-20261018-a/native.txt",
+  "structure_manifest_sha256": "36445c2702c7466839b69f61b74973677a638b812ad8c9ec61fff1628eb31f5e",
+  "imgt_reference": "data/imgt/reference/IMGT_V-QUEST_reference_directory",
+  "imgt_reference_sha256": {
+    "human/TRA": "9dd31b879e4356eada73bbbd1f350d22ff1a38353e9caae6aaa4a07e25082adb",
+    "human/TRB": "b1c3ffaf59977c063608666852f4d73c8417b5a5a5652778b7087125ce3efe2a",
+    "mouse/TRA": "aa65e66c0e1fa764443ea7a8dd00033a8dd84b6e5c7e7d50d2288421da1b9324",
+    "mouse/TRB": "593f742e79beff3d7db9bd80297a7c56a07a4291512dbf3bf73541db3c2c9c7d"
+  },
+  "imgt_v_alleles": {
+    "human": 323,
+    "mouse": 348
+  },
+  "numbering": "IMGT unique numbering, V-REGION positions 1-104",
+  "regions": {
+    "FR1": [
+      1,
+      26
+    ],
+    "CDR1": [
+      27,
+      38
+    ],
+    "FR2": [
+      39,
+      55
+    ],
+    "CDR2": [
+      56,
+      65
+    ],
+    "FR3": [
+      66,
+      104
+    ]
+  },
+  "partners": {
+    "peptide": "tcr_peptide",
+    "mhc": "tcr_mhc",
+    "opposite_chain": "tcr_tcr"
+  },
+  "provenance": {
+    "contacts": "measured (heavy-atom distance in the deposited structures)",
+    "imgt_position": "derived (gapped V-QUEST reference, codon index = IMGT position)",
+    "v_call": "derived (arda annotation of the chain's observed sequence)",
+    "mhc_class": "derived (tcren MHC chain annotation)"
+  },
+  "versions": {
+    "tcren": "4.10.0",
+    "polars": "1.44.2",
+    "python": "3.12.13"
+  },
+  "rows": {
+    "imgt-contact-positions.tsv": 521,
+    "imgt-contact-pairs.tsv": 366,
+    "imgt-contact-coverage.tsv": 7
+  }
+}

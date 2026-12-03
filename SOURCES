@@ -444,3 +444,73 @@ motif_confidence_reference.json SHA256: 76b9a5ebe037a843637a4b507e1c78968eb35be4
 motif_residue_reference.json SHA256: 48260c23bd7d00d23ddd37ad79f725418739624e12894ebaa7a2c279c3583635
 motif_mock_controls.tsv.gz SHA256: 31f882deb420d60cd1860c33166d5fd34aa3735c6e3359e7a878d7b87218c6df
 confidence_alleles.tsv.gz SHA256: ec72b6788baea15503e4ed01ee0f11c51129cd901fa375fa141a9823095c985a
+
+---
+
+## `data/imgt-contact-atlas-20261203/` — derived
+
+How often each IMGT position of the receptor V domain touches the peptide, the MHC, or the
+receptor's own opposite chain, measured over the 370 structures of
+`data/contact-observations-20261018-a/native.txt` at a 5.0 Å
+heavy-atom cutoff. Written for `vdjmatch`, whose sequence-level loop score weighted whole
+regions by three hand-set constants; this replaces them with per-position measurement, and
+lets framework positions enter only where contacts are recorded.
+
+Regenerate (about 11 s on 16 cores; nothing is persisted between runs):
+
+```
+.venv/bin/python scripts/build_imgt_contact_atlas.py \
+    --structures data/contact-observations-20261018-a/native.txt \
+    --out data/imgt-contact-atlas-20261203 --threads 0
+```
+
+| file | rows | content |
+|---|---:|---|
+| `imgt-contact-positions.tsv` | 521 | species x locus x MHC class x IMGT position x partner |
+| `imgt-contact-pairs.tsv` | 366 | the measured TRA-TRB contacting position pairs |
+| `imgt-contact-coverage.tsv` | 7 | how many chains were numbered, and how many were not |
+| `provenance.json` | — | digests, versions, counts |
+
+**Measured** — `contacts`, `structures` (heavy-atom distances in the deposited coordinates).
+**Derived** — `imgt_position` (the gapped V-QUEST reference, codon index = IMGT position),
+`v_call` (arda's annotation of each chain's observed sequence), `mhc_class` and `species`
+(tcren chain annotation; the species is the one `classify_chains` autodetected, never the
+`--organism` flag, because allele names collide across species).
+
+**Input, not output.** IMGT's published V-QUEST reference directory is read and
+digest-verified, never written to:
+
+- `human/TRA` — `9dd31b879e4356eada73bbbd1f350d22ff1a38353e9caae6aaa4a07e25082adb`
+- `human/TRB` — `b1c3ffaf59977c063608666852f4d73c8417b5a5a5652778b7087125ce3efe2a`
+- `mouse/TRA` — `aa65e66c0e1fa764443ea7a8dd00033a8dd84b6e5c7e7d50d2288421da1b9324`
+- `mouse/TRB` — `593f742e79beff3d7db9bd80297a7c56a07a4291512dbf3bf73541db3c2c9c7d`
+
+Structure manifest `data/contact-observations-20261018-a/native.txt`, SHA-256
+`36445c2702c7466839b69f61b74973677a638b812ad8c9ec61fff1628eb31f5e`.
+
+**Frame.** IMGT's invariant residues (Cys23, Trp41, Cys104) are read off every reference
+record rather than assumed: human TRAV/TRBV and mouse TRBV sit on the nominal frame, while
+most mouse TRAV records in this release carry one extra leading position at Cys23/Trp41 and
+two at Cys104. `tcren.imgtmap.anchor_offsets` measures the shift per record.
+
+**Coverage.** 630 receptor chains numbered with every region fitting,
+95 with one residue at an unanchored region boundary left unnumbered (all
+mouse TRA, the frame shift above), 1 not numbered at all.
+
+| species | locus | status | chains |
+|---|---|---|---:|
+| human | TRA | mapped | 267 |
+| human | TRA | partial | 3 |
+| human | TRB | mapped | 274 |
+| human | TRB | partial | 2 |
+| human | TRD | unnumbered_locus | 1 |
+| mouse | TRA | partial | 90 |
+| mouse | TRB | mapped | 89 |
+
+**What it says.** CDR2 faces the MHC and not the peptide
+(4100 MHC contacts against
+455 peptide). FR2 is the alpha-beta pairing
+interface and carries 15316 of the
+20530 opposite-chain contacts over 16 positions. FR1 is close
+to inert against the ligand (80 contacts). Framework positions are in the atlas because
+they were measured, not because they were assumed.

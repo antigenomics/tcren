@@ -659,7 +659,7 @@ def contacts(
     structures: Path = typer.Option(..., "-s", "--structures", help="structure file, directory, or .tar.gz (.pdb/.cif/.pdb.gz/.cif.gz)"),
     out: Path = typer.Option("contacts.csv", "-o", "--out"),
     cutoff: float = typer.Option(5.0, "--cutoff"),
-    interface: str = typer.Option("tcr_peptide", "--interface", help="tcr_peptide|tcr_mhc|peptide_mhc|all"),
+    interface: str = typer.Option("tcr_peptide", "--interface", help="tcr_peptide|tcr_mhc|peptide_mhc|tcr_tcr|all"),
     regions: str = typer.Option("all", "--regions", help="TCR regions on the TCR side: all|cdr|cdr+fr (default: all)"),
     atom_pairs: str = typer.Option(
         "closest", "--atom-pairs", help="closest per residue pair, or all heavy-atom pairs"
