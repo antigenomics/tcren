@@ -1,32 +1,64 @@
 """Stream private/local coordinate collections and retain sequence-match provenance."""
 
+from contextlib import closing, contextmanager
 import gzip
+import hashlib
 from pathlib import Path
 import tarfile
+from tempfile import TemporaryDirectory
 
 from ..structure.io import is_structure_file
 
 
-def coordinate_stream(root):
-    """Yield source identity and PDB text from folders or streaming tar/gzip archives."""
+def coordinate_stream(root, *, member_name=None):
+    """Yield source identity and PDB text, optionally for one exact tar member."""
     root = Path(root)
     for path in [root] if root.is_file() else sorted(root.rglob("*")):
         if not path.is_file() or path.name.startswith("._"):
             continue
-        if path.name.endswith(".pdb"):
-            yield str(path), path.read_text()
-        elif path.name.endswith(".pdb.gz"):
-            with gzip.open(path, "rt") as handle:
+        if path.name.endswith(".pdb") and member_name is None:
+            yield str(path), path.read_text(encoding="utf-8")
+        elif path.name.endswith(".pdb.gz") and member_name is None:
+            with gzip.open(path, "rt", encoding="utf-8") as handle:
                 yield str(path), handle.read()
         elif path.name.endswith((".tgz", ".tar.gz")):
             with tarfile.open(path, "r|gz") as archive:
                 for member in archive:
                     if (
-                        member.isfile()
+                        (member_name is None or member.name == member_name)
+                        and member.isfile()
                         and member.name.endswith(".pdb")
                         and is_structure_file(member.name)
                     ):
                         yield f"{path}::{member.name}", archive.extractfile(member).read().decode()
+
+
+@contextmanager
+def verified_reference(source, coordinate_sha256):
+    """Yield a temporary PDB verified against an inventory's source PDB text hash.
+
+    The source is a retained PDB or PDB.gz path, or `archive.tar.gz::member.pdb`.
+    A missing source/member raises FileNotFoundError. Duplicate member names and
+    checksum mismatches raise ValueError. Archive paths are never extracted.
+    """
+    filename, separator, member = str(source).partition("::")
+    path = Path(filename)
+    if not path.is_file() or (separator and not member):
+        raise FileNotFoundError(f"Reference source unavailable: {source}")
+    matches = coordinate_stream(path, member_name=member if separator else None)
+    with closing(matches):
+        match = next(matches, None)
+        if match is None or (not separator and match[0] != str(path)):
+            raise FileNotFoundError(f"Reference coordinate unavailable: {source}")
+        if next(matches, None) is not None:
+            raise ValueError(f"Ambiguous reference source: {source}")
+    data = match[1].encode("utf-8")
+    if hashlib.sha256(data).hexdigest() != coordinate_sha256:
+        raise ValueError(f"Reference coordinate checksum mismatch: {source}")
+    with TemporaryDirectory(prefix="tcren-reference-") as directory:
+        local = Path(directory) / "reference.pdb"
+        local.write_bytes(data)
+        yield local
 
 
 def compatible_sequence_span(sequence, query, terminal_budget=0, *, reject_ambiguous=False):

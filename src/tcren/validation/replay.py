@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -56,6 +58,7 @@ def compare_replay(
     for role, segments in overrides.items():
         points = {}
         used = set()
+        output_indices = set()
         for segment in segments:
             cid = segment["output_chain"]
             start, output_start, length = (
@@ -67,14 +70,18 @@ def compare_replay(
                 or length <= 0
             ):
                 raise ValueError("Invalid explicit reference span")
+            if cid not in chains:
+                raise ValueError(f"Unknown explicit reference chain: {cid}")
             seq, coords = chains[cid]
             query = sequences[role][start : start + length]
             if len(query) != length or query != seq[output_start : output_start + length]:
                 raise ValueError("Explicit reference span sequence differs")
             for i in range(length):
-                if start + i in points:
+                output_index = (cid, output_start + i)
+                if start + i in points or output_index in output_indices:
                     raise ValueError("Overlapping explicit reference spans")
                 points[start + i] = coords[output_start + i]
+                output_indices.add(output_index)
             used.add(cid)
             ref_identity.append(
                 dict(
@@ -214,6 +221,51 @@ def inspect_replay(
         findings=findings,
         status="requires_review" if findings else "diagnostic_checks_passed",
     )
+
+
+def replay_manifest(manifest: Path, output: Path, *, legacy: bool = False) -> None:
+    """Compare every declared model and write a fresh, provenance-bearing JSON report."""
+    from .inventory import verified_reference
+
+    if output.exists():
+        raise FileExistsError("Choose a fresh self-check report")
+    contents = manifest.read_bytes()
+    packet = json.loads(contents)
+    comparisons = packet["comparisons"]
+    ids = [row["id"] for row in comparisons]
+    if not ids or any(not isinstance(key, str) or not key for key in ids) or len(ids) != len(set(ids)):
+        raise ValueError("Require a nonempty manifest with unique comparison IDs")
+    base = Path.cwd() if legacy else manifest.resolve().parent
+    records = []
+    for row in comparisons:
+        reference = row["reference"]
+        mapping = {} if legacy else {
+            "reference_extended": False,
+            "reference_terminal_missing": 0,
+            "model_terminal_missing": 0,
+        }
+        mapping.update(row.get("mapping", {}))
+        if isinstance(reference, dict):
+            source = reference["source"]
+            filename, separator, member = source.partition("::")
+            local = verified_reference(
+                str(base / filename) + separator + member, reference["coordinate_sha256"]
+            )
+        else:
+            local = nullcontext(base / reference)
+        with local as reference_path:
+            result = inspect_replay(reference_path, base / row["model"], row["sequences"],
+                                    alerts=packet["alerts"], **mapping)
+        if isinstance(reference, dict):
+            result["comparison"]["reference_inventory"] = reference
+        producer = {key: row[key] for key in ("producer_rank", "confidence_selected") if key in row}
+        records.append(dict(id=row["id"], result=result, **producer))
+    report = dict(manifest_sha256=hashlib.sha256(contents).hexdigest(), comparisons=records,
+                  producer="tcren.validation.replay",
+                  scope="Diagnostic checks, not scientific acceptance or rank selection")
+    text = json.dumps(report, indent=2, allow_nan=False)
+    with output.open("x", encoding="utf-8") as handle:
+        handle.write(text + "\n")
 
 
 def compare_replay_contacts(contacts, chains, sequences, mappings, *, reference_id):

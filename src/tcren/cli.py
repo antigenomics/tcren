@@ -3490,6 +3490,17 @@ def export_exact(
 from .prediction import inspect_models_command
 app.command("inspect-models", rich_help_panel=_P_ANNOT)(inspect_models_command)
 
+
+@app.command("compare-replays", rich_help_panel=_P_ANNOT)
+def compare_replays(
+    manifest: Annotated[Path, typer.Option("--manifest", exists=True, dir_okay=False)],
+    output: Annotated[Path, typer.Option("--output", dir_okay=False)],
+):
+    """Compare exact sequence spans across declared model replays and references."""
+    from .validation.replay import replay_manifest
+
+    replay_manifest(manifest, output)
+
 from .associations import association_command
 app.command("associate", rich_help_panel=_P_SCORE)(association_command)
 

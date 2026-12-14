@@ -263,3 +263,89 @@ def test_producer_coordinate_identity_ignores_metadata_but_not_atom_frame(tmp_pa
     assert not same_atom_coordinates(reference, moved)
     metadata.write_text(metadata.read_text().replace(" CA ", " CB ", 1))
     assert not same_atom_coordinates(reference, metadata)
+
+
+@pytest.mark.parametrize("archive", [False, True])
+def test_installed_replay_reopens_inventory_without_extracted_reference(tmp_path, archive):
+    import gzip
+    import hashlib
+    import io
+    import json
+    import tarfile
+    from typer.testing import CliRunner
+    from tcren.cli import app
+
+    extracted = pdb(tmp_path / "native.pdb")
+    data = extracted.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    pdb(tmp_path / "candidate.pdb", tcr_shift=2.0)
+    if archive:
+        retained = tmp_path / "native.tgz"
+        member = tarfile.TarInfo("nested/native.pdb")
+        member.size = len(data)
+        with tarfile.open(retained, "w:gz") as stream:
+            stream.addfile(member, io.BytesIO(data))
+        source = retained.name + "::" + member.name
+    else:
+        retained = tmp_path / "native.pdb.gz"
+        retained.write_bytes(gzip.compress(data))
+        source = retained.name
+    reference = {"source": source, "coordinate_sha256": digest, "experimental": True}
+    comparisons = [
+        {"id": f"rank-{rank}", "reference": reference, "model": "candidate.pdb",
+         "sequences": SEQUENCES, "producer_rank": rank, "confidence_selected": rank == 1}
+        for rank in (0, 1)
+    ]
+    manifest = tmp_path / "comparisons.json"
+    manifest.write_text(json.dumps({"comparisons": comparisons, "alerts": {"MHC/TCR": 1.0}}))
+    extracted.unlink()
+    runner = CliRunner()
+
+    def invoke(output):
+        return runner.invoke(app, ["compare-replays", "--manifest", str(manifest),
+                                   "--output", str(tmp_path / output)])
+
+    for output in ("first.json", "second.json"):
+        result = invoke(output)
+        assert result.exit_code == 0, repr(result.exception)
+    assert (tmp_path / "first.json").read_bytes() == (tmp_path / "second.json").read_bytes()
+    rows = json.loads((tmp_path / "first.json").read_text())["comparisons"]
+    assert [(row["producer_rank"], row["confidence_selected"]) for row in rows] == [(0, False), (1, True)]
+    assert rows[0]["result"]["comparison"]["reference_inventory"] == reference
+    assert rows[0]["result"]["comparison"]["reference_sha256"] == digest
+    if archive:
+        reference["source"] = retained.name + "::missing.pdb"
+        manifest.write_text(json.dumps({"comparisons": comparisons, "alerts": {"MHC/TCR": 1.0}}))
+        assert isinstance(invoke("missing-member.json").exception, FileNotFoundError)
+        reference["source"] = source
+    reference["coordinate_sha256"] = "0" * 64
+    manifest.write_text(json.dumps({"comparisons": comparisons, "alerts": {"MHC/TCR": 1.0}}))
+    assert "checksum mismatch" in str(invoke("mismatch.json").exception)
+    assert not (tmp_path / "mismatch.json").exists()
+    retained.unlink()
+    assert isinstance(invoke("missing.json").exception, FileNotFoundError)
+    assert not (tmp_path / "missing.json").exists()
+
+
+def test_replay_manifest_requires_explicit_terminal_omissions(tmp_path):
+    import json
+    from tcren.validation.replay import replay_manifest
+
+    ref = pdb(tmp_path / "native.pdb")
+    ref.write_text("".join(line for line in ref.read_text().splitlines(keepends=True)
+                           if line[21:26] != "A   1"))
+    pdb(tmp_path / "candidate.pdb")
+    row = dict(id="rank-0", reference=ref.name, model="candidate.pdb", sequences=SEQUENCES)
+    manifest = tmp_path / "manifest.json"
+    output = tmp_path / "result.json"
+
+    def run():
+        manifest.write_text(json.dumps({"comparisons": [row], "alerts": {"MHC/TCR": 1.0}}))
+        replay_manifest(manifest, output)
+
+    with pytest.raises(ValueError, match="Absent/ambiguous"):
+        run()
+    row["mapping"] = {"reference_terminal_missing": 1}
+    run()
+    comparison = json.loads(output.read_text())["comparisons"][0]["result"]["comparison"]
+    assert comparison["spans"][0]["input_indices"] == [1, 2, 3, 4, 5]

@@ -9,7 +9,10 @@ docking displacement; TCR-fitted TCR RMSD measures internal receptor agreement.
 The all-position fit includes only declared shared query residues, not omitted
 constant domains, beta-2 microglobulin or unresolved reference atoms.
 
-Default model mapping rejects longer constructs. ``model_extended=True`` and
+The installed command requires full exact sequences by default. The older
+Python API and repository script retain their historical defaults (up to four
+missing terminal residues per chain, with reference extensions allowed).
+``model_extended=True`` and
 ``reference_extended=True`` explicitly allow exact query spans in longer chains.
 The terminal-missing budgets are stated separately. For a known substituted
 reference, ``reference_spans`` can supply multiple exact segments per role with
@@ -27,10 +30,23 @@ mapped output chains; exact RMSD coverage is a separate scope. Confidence must
 come from the native predictor and must not be inferred from RMSD or native
 experimental B factors.
 
-The repository command ``scripts/compare_structure_replays.py`` reads a JSON
-manifest with unique ``comparisons`` IDs and an ``alerts`` mapping, and writes a
-fresh report with input hashes. Each comparison supplies ``id``, ``reference``,
-``model``, ``sequences`` and optional ``mapping`` keyword arguments. Example alert
+Run ``tcren compare-replays --manifest comparisons.json --output report.json``.
+The JSON manifest has a ``comparisons`` list with unique IDs and an ``alerts``
+mapping. Each comparison supplies ``id``, ``reference``, ``model``, ``sequences``
+and optional ``mapping`` keyword arguments. Relative paths resolve against the
+manifest. Set ``reference_extended`` and ``reference_terminal_missing`` in
+``mapping`` to permit declared extensions and terminal omissions. Include every
+producer rank as its own comparison. Optional ``producer_rank`` and
+``confidence_selected`` values are copied unchanged to the report.
+
+An inventory-backed ``reference`` object can supply ``source`` and
+``coordinate_sha256`` from the inventory. The source may be a PDB file, a gzip
+PDB file or ``archive.tar.gz::member.pdb``. Any other inventory fields are
+retained in the report. The SHA-256 must cover the decoded PDB text as reported
+by ``diagnose_pdb_text``. Missing, ambiguous or changed references fail the
+manifest before it writes a report.
+
+Example alert
 key ``MHC/TCR`` means fit on MHC and measure TCR. All values are in Å. Thresholds
 must be predeclared for the intended diagnostic scope; there is no universal
 unlike-method RMSD accuracy gate. Preserve every producer rank and distinguish
