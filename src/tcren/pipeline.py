@@ -236,12 +236,13 @@ def run(
     # DIFFERENT potentials -- TCRen2 for recognition, MJ or Keskin for presentation -- and those are
     # Boltzmann-inverted from different contact statistics, so their matrices are not on a common
     # scale (sd 0.4880 / 0.3270 / 1.3181). An unweighted sum is therefore a sum of three quantities
-    # in three units. Each coefficient is 1 / the sd of that interface energy over the 374
-    # Native2026 crystals -- the scale the quantity actually realises on real complexes, which
+    # in three units. Each coefficient is 1 / the sd of that interface energy over the
+    # corresponding native panel -- the scale the quantity actually realises on real complexes, which
     # absorbs both the matrix scale and the interface's size. These are estimated native-reference
     # weights, retained for historical reproduction and excluded from final fit-free scores.
     # See _phi_scale; the raw peptide-reference sum is exposed separately by score_row.
-    weights = {i: 1.0 / _phi_scale(i, resolved[i]) for i in _INTERFACE_POTENTIAL}
+    legacy = resolved["tcr_peptide"].name == "Released TCRen2"
+    weights = {i: 1.0 / _phi_scale(i, resolved[i], legacy=legacy) for i in _INTERFACE_POTENTIAL}
     scores["total"] = sum(weights[i] * scores[i] for i in _INTERFACE_POTENTIAL)
 
     if intra_weight:

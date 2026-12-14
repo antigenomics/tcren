@@ -147,6 +147,10 @@ calibrations and the optional EM model retain their original training sets.
   Of 427 entries, 406 have peptide and paired CDR3 annotations. Removing
   1JTR, 4ZEZ, 4EUQ and the predecessor 8RJ5 when 28IL is present leaves
   402 structures for weighting. 393 contribute 8,577 contacts.
+- Run `python scripts/native_scales.py "$TCREN_DATA_DIR/Native141226"` to reproduce
+  the three `phi` moments in reliability_moments.json. These use the entire
+  inventory, including zero scores, following the original population-SD rule.
+  The explicit Released TCRen2 pipeline uses the original scales for all three terms.
 - Native2026_potential.csv is the unmodified v4.10.0 TCRen2_potential.csv.
   The same command with Native2026 reproduces this legacy parameter file.
 - Original_TCRen_potential.csv comes from

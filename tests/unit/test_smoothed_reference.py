@@ -123,14 +123,14 @@ def test_the_curvature_is_a_sum_of_variances(cm, pot):
 
 
 def test_the_interface_weights_are_the_native_scales(cm, pot):
-    """Each surviving interface enters divided by its own Native2026 spread, not raw.
+    """Each surviving interface enters divided by its own Native141226 spread, not raw.
 
     Passing both weights as 1 must change the answer, or the coefficients are not doing anything.
     """
     from tcren.pipeline import _phi_scale
 
-    assert _phi_scale("tcr_peptide", pot) == pytest.approx(1.6389607864045381)
-    assert _phi_scale("peptide_mhc", mj()) == pytest.approx(4.301317384887072)
+    assert _phi_scale("tcr_peptide", pot) == pytest.approx(1.7358090812628042)
+    assert _phi_scale("peptide_mhc", mj()) == pytest.approx(4.657753932023819)
 
     weighted = smoothed_reference(cm, pot, side="peptide")
     raw = smoothed_reference(cm, pot, side="peptide",

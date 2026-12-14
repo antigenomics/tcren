@@ -44,7 +44,7 @@ def align_to_canonical(
     organism: str = "human",
     force_pca: bool = False,
 ) -> tuple[Structure, CanonResult]:
-    """Align a NEW (parsed) structure onto the Native2026 canonical frame.
+    """Align a NEW (parsed) structure onto the Native141226 canonical frame.
 
     Runs chain typing + MHC annotation, then :func:`canonicalize_structure`. The stored
     per-class ``R_canon`` is reused, so the result is in the same frame as the dataset and the

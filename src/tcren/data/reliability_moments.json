@@ -409,6 +409,24 @@
     ]
   },
   "phi": {
+    "_note": "Native141226, all 427 entries, unweighted population moments of raw interface scores. See scripts/native_scales.py.",
+    "tcr_peptide|TCRen2": {
+      "mean": -1.2670320905781665,
+      "sd": 1.7358090812628042,
+      "n": 427
+    },
+    "tcr_mhc|MJ": {
+      "mean": 0.6444730679156908,
+      "sd": 2.1320299375071845,
+      "n": 427
+    },
+    "peptide_mhc|MJ": {
+      "mean": -9.01135831381733,
+      "sd": 4.657753932023819,
+      "n": 427
+    }
+  },
+  "phi_native2026": {
     "_note": "Native2026 moments of each interface energy Phi, keyed 'interface|potential'. The three interfaces are scored with different potentials whose matrices are not on a common scale, so Phi_total weights each term by 1/sd here. Measured on the 374 crystals of the `features` stage, 2026-09-01. A potential absent from this table falls back to Potential.scale(), the sd of its own matrix.",
     "tcr_peptide|TCRen2": {
       "mean": -1.3875649509940597,

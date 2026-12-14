@@ -313,6 +313,7 @@ docs/notebooks/
 # Root data/: the canonical Native2026 set (symlinked from the notebooks copy) and the
 # re-oriented Canonical2026 set produced by `tcren orient` (synced to the Hub).
 data/Native2026
+data/Native141226
 data/Canonical2026/
 # notebooks/data/: per-set folders for the natcompsci2022 reproduction.
 notebooks/data/Native2022/
