@@ -187,9 +187,9 @@ def test_undefined_positions_do_not_evaluate_invalid_arithmetic(monkeypatch, mix
     matrix = SimpleNamespace(aa=aa, energy=fields,
                              positions=[("TRA", "A", i, "A") for i in range(len(fields))])
     monkeypatch.setattr(scoring, "recognition_matrix", lambda *args, **kwargs: matrix)
-    monkeypatch.setattr(scoring, "_phi_scale", lambda *args: 1.0)
+    monkeypatch.setattr(scoring, "_phi_scale", lambda *args, **kwargs: 1.0)
     with np.errstate(invalid="raise", over="raise", divide="raise"):
-        result = smoothed_reference(None, None, mhc_potential=object())
+        result = smoothed_reference(None, SimpleNamespace(name="test"), mhc_potential=object())
     assert result["n_positions"] == int(mixed)
     assert result["dPhi"] == pytest.approx(np.log(19 / 20) if mixed else 0.0)
     assert result["varPhi"] == pytest.approx(0.0, abs=1e-8)
