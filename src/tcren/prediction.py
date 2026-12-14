@@ -446,7 +446,7 @@ def inspect_predictions(
 
     Required manifest columns: ``complex.id``, ``structure``. Optional: ``generator`` (af3,
     tcrmodel2, boltz2, tfold-tcr or af2-multimer), ``confidence``, ``detail_confidence``, ``producer_structure``,
-    ``model_key``. Paths should be absolute;
+    ``model_key``, and ``construct`` (tcr, pmhc or complete). Paths should be absolute;
     the CLI resolves relative paths against the manifest's directory. IDs must be globally unique.
     TCR-only / pMHC-only structures get annotation and contacts, but ternary descriptors are
     explicitly unavailable. Fitted readouts are retired and only calculated with
@@ -454,6 +454,7 @@ def inspect_predictions(
     """
     from .annotation import classify_chains
     from .annotation.batch import annotate_batch
+    from .clashes import interface_clashes
     from .contacts.table import residue_annotation
     from .contactmap import ContactMap
     from .descriptors.table import recognition_table
@@ -487,6 +488,8 @@ def inspect_predictions(
         [],
         [],
     )
+    partial_clashes = []
+    tcr_roles = {"TRA", "TRB"}
     for entry, s in zip(entries, structures):
         chain_rows.extend(
             {
@@ -505,7 +508,26 @@ def inspect_predictions(
             for chain in s.chains
         )
         types = {c.chain_type for c in s.chains}
-        ternary = {"TRA", "TRB", "PEPTIDE", "MHCa"} <= types
+        pmhc_roles = {"PEPTIDE", "MHCa"}
+        if any(c.chain_supertype == "MHCII" for c in s.by_type("MHCa")):
+            pmhc_roles.add("MHCb")
+        declared = entry.get("construct")
+        required = {"tcr": tcr_roles, "pmhc": pmhc_roles, "complete": tcr_roles | pmhc_roles}
+        missing = sorted(required.get(declared, set()) - types)
+        validation = (
+            "undeclared" if not declared else
+            "unknown_construct" if declared not in required else
+            "missing_required_chains" if missing else "valid"
+        )
+        ternary = (
+            {"TRA", "TRB", "PEPTIDE", "MHCa"} <= types
+            and not missing and declared not in ("tcr", "pmhc")
+        )
+        applicability = (
+            "applicable" if ternary else
+            "missing_required_chains" if missing else
+            "not_applicable" if validation == "valid" else "incomplete_construct"
+        )
         confidence = None
         if entry.get("confidence"):
             confidence = read_prediction_confidence(
@@ -523,6 +545,9 @@ def inspect_predictions(
         row = {
             **entry,
             "descriptor_status": "available" if ternary else "incomplete_construct",
+            "construct_validation_status": validation,
+            "missing_required_chain_roles": ",".join(missing),
+            "descriptor_applicability": applicability,
             "structure_sha256": hashlib.sha256(Path(entry["structure"]).read_bytes()).hexdigest(),
             "confidence_sha256": confidence.sha256 if confidence else None,
             "confidence_token_mapping_status": confidence.token_mapping_status if confidence else "unavailable",
@@ -559,6 +584,19 @@ def inspect_predictions(
         )
         if ternary:
             complete.append((s.pdb_id, s))
+        else:
+            peptide = s.by_type("PEPTIDE")
+            clash = (
+                interface_clashes(s, top=0)
+                if peptide and any(c is not peptide[0] and any(r.atoms for r in c.residues)
+                                   for c in s.chains)
+                else None
+            )
+            partial_clashes.append({
+                "complex.id": s.pdb_id,
+                "n_severe": clash.n_severe if clash is not None else None,
+                "max_overlap": clash.max_overlap if clash is not None else None,
+            })
     features = (
         pl.DataFrame(
             recognition_table(
@@ -567,12 +605,17 @@ def inspect_predictions(
                 threads=threads,
                 organism=organism,
                 include=("placement", "interface", "topology", "energetics"),
+                _clash_severity=True,
             ),
             infer_schema_length=None,
         )
         if complete
         else pl.DataFrame(schema={"complex.id": pl.String})
     )
+    if partial_clashes:
+        features = pl.concat([features, pl.DataFrame(partial_clashes, schema={
+            "complex.id": pl.String, "n_severe": pl.Int64, "max_overlap": pl.Float64,
+        })], how="diagonal_relaxed")
     model_table = pl.DataFrame(models, infer_schema_length=None)
     joined = model_table.join(features, on="complex.id", how="left", validate="1:1")
     if "error" in joined.columns and joined["error"].is_not_null().any():
@@ -662,6 +705,7 @@ def inspect_models_command(
             command.append('--historical-assessment')
         subprocess.run(command, env=env, check=True)
         return
+    from .clashes import DEFAULT_CLASH_TOLERANCE_A, DEFAULT_SEVERE_OVERLAP_A
     from .provenance import stamp
 
     table = pl.read_csv(manifest, separator="\t", infer_schema_length=None)
@@ -688,6 +732,11 @@ def inspect_models_command(
             extra={
                 "manifest": str(manifest.resolve()),
                 "cutoff_A": cutoff,
+                **({
+                    "clash_tolerance_A": DEFAULT_CLASH_TOLERANCE_A,
+                    "clash_severe_overlap_A": DEFAULT_SEVERE_OVERLAP_A,
+                    "clash_scope": "peptide versus heavy atoms on other chains (Bondi radii)",
+                } if name == "models" else {}),
                 "threads": threads,
                 "historical_assessment": historical_assessment,
                 "rows": result.height,

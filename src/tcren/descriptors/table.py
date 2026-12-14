@@ -26,7 +26,8 @@ def recognition_table(items, *, organism: str = "human", full: bool = False,
                       threads: int = 0, chunk: int = 64,
                       autodetect_species: bool = True, mechanics: bool = False,
                       include: Sequence[str] | None = None, radii: Sequence[float] = (7.0, 8.0),
-                      _mmseqs_threads: int = 0, annotate: bool = True) -> list[dict]:
+                      _mmseqs_threads: int = 0, annotate: bool = True,
+                      _clash_severity: bool = False) -> list[dict]:
     """Batched feature (+score) extraction for a whole set of TCR–pMHC structures.
 
     ``items`` is an iterable of ``(id, structure-or-path)``. The set is annotated with a **single**
@@ -100,7 +101,7 @@ def recognition_table(items, *, organism: str = "human", full: bool = False,
 
     # stage 2: featurisation, the part that actually costs (94 % of wall time on a 100-pose probe:
     # 96 s against 2.4 s of arda and 0.9 s of MHC search). It is pure Python/numpy, so processes.
-    work = [(id_, s, organism, full, mechanics, include, tuple(radii))
+    work = [(id_, s, organism, full, mechanics, include, tuple(radii), _clash_severity)
             for id_, s in zip(ids, structs)]
     rows.extend(parallel_map(_featurise_one, work, threads))
 
@@ -113,9 +114,9 @@ def _featurise_one(args) -> dict:
     The structure arrives already annotated: chain typing and the MHC call are batch operations and
     belong to the single search in :func:`recognition_table`, not to a per-structure worker.
     """
-    id_, s, organism, full, mechanics, include, radii = args
+    id_, s, organism, full, mechanics, include, radii, clash_severity = args
     if include is not None:
-        return _featurise_families(id_, s, organism, include, radii)
+        return _featurise_families(id_, s, organism, include, radii, clash_severity=clash_severity)
     try:
         feats = recognition_features(
             s, organism=organism, full=full, annotate=False, atom_contact_count=True,
@@ -131,7 +132,7 @@ def _featurise_one(args) -> dict:
         return {"complex.id": id_, "error": f"{type(exc).__name__}: {str(exc)[:80]}"}
 
 
-def _featurise_families(id_, s, organism: str, include, radii) -> dict:
+def _featurise_families(id_, s, organism: str, include, radii, *, clash_severity=False) -> dict:
     """One structure -> one row holding exactly the catalogued descriptors of the requested families.
 
     Only what is asked for is computed: ``tcren features -i topology`` never builds the energies, and
@@ -151,7 +152,7 @@ def _featurise_families(id_, s, organism: str, include, radii) -> dict:
             ))
             row.update(_symmetry_columns(s), **_peptide_internal_columns(s))
         if want & {"interface", "kinetics"}:                 # clash + contact fragility share a pass
-            row.update(_stability_clash_columns(s))
+            row.update(_stability_clash_columns(s, clash_severity=clash_severity))
         if "placement" in want:
             row.update(_placement_columns(s))
         if "topology" in want:
@@ -171,4 +172,6 @@ def _featurise_families(id_, s, organism: str, include, radii) -> dict:
         return {"complex.id": id_, "error": f"{type(exc).__name__}: {str(exc)[:80]}"}
     keep = {n for n, (fam, _) in DESCRIPTORS.items() if fam in want}
     keep |= {f"fp_{k}_r{r:g}" for r in radii for k in ("b0", "b1", "chi", "b0_frac")} if "topology" in want else set()
+    if clash_severity:
+        keep.update(("n_severe", "max_overlap"))
     return {"complex.id": id_, **{k: v for k, v in row.items() if k in keep}}

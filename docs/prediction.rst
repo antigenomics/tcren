@@ -48,9 +48,22 @@ The output directory contains:
 
 Every table has a provenance sidecar. Parsing, annotation, confidence mismatch or
 featurisation failures raise: an empty or failed batch must not look successful.
-TCR-only and pMHC-only inputs receive annotation and contacts, with
-``descriptor_status=incomplete_construct``; ternary descriptors and assessment stay
-unavailable. No missing chain is invented.
+Declare ``construct=tcr`` for TRA and TRB, ``construct=pmhc`` for peptide and MHCa
+(plus MHCb for annotated class II), or ``construct=complete`` for both. The
+``construct_validation_status`` column reports ``valid``, ``missing_required_chains``,
+``undeclared``, or ``unknown_construct``. Missing roles are listed in
+``missing_required_chain_roles``. Valid component-only models retain their
+annotation and contacts and report ``descriptor_applicability=not_applicable``
+for the ternary descriptors and geometry. The legacy ``descriptor_status`` column
+still reports ``incomplete_construct`` for those rows.
+
+Bulk inspection reports ``n_severe`` (heavy-atom pairs) and ``max_overlap`` (Å)
+for the peptide versus other chains, including pMHC-only models. The
+``interface_clashes`` API uses interatomic distance and Bondi radii with strict
+overlap thresholds of 0.4 Å for a clash and 0.6 Å for a severe clash. The model
+provenance sidecar records both thresholds. A measured clash-free interface has
+zero severity and maximum overlap. Both values are null without a peptide and
+partner coordinates, as in a TCR-only model.
 
 Interpret the evidence separately
 ---------------------------------
@@ -72,6 +85,18 @@ Contacts are symmetrised: each residue pair appears in both directions. An inter
 selection in ``ContactMap`` chooses one biological direction. Empty interfaces remain
 explicit in ``models.tsv`` even when there are no rows to write in the contact table.
 The contact export defaults to 5 Å; ``--cutoff`` changes that export and its counts.
+Comparison consumers can read the validated cutoff using
+``tcren.validation.prediction_comparison.contact_cutoff_from_provenance``. It
+accepts both the current ``cutoff_A`` and the historical ``contact_cutoff_A``
+sidecar field and rejects missing, invalid or conflicting values.
+
+.. code-block:: python
+
+   from tcren.provenance import read
+   from tcren.validation.prediction_comparison import contact_cutoff_from_provenance
+
+   cutoff_A = contact_cutoff_from_provenance(read("analysis/contacts.tsv"))
+
 Descriptor definitions retain their catalogue thresholds (including the standard 5 Å
 contact definition), regardless of the export cutoff. An angle describes rotation;
 CDR placement and contact counts expose displacement that an angle alone cannot detect.

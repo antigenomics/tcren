@@ -253,7 +253,7 @@ def recognition_features(source, *, organism: str = "human", potential=None,
     return row
 
 
-def _stability_clash_columns(s) -> dict[str, float]:
+def _stability_clash_columns(s, *, clash_severity=False) -> dict[str, float | int | None]:
     """Interface steric-clash + TCR:peptide contact-stability descriptors for the recognize table.
 
     Extra *output* columns, **not** part of :data:`RECOGNITION_FEATURES` or any fitted model: a
@@ -264,12 +264,16 @@ def _stability_clash_columns(s) -> dict[str, float]:
     from ..clashes import interface_clashes
     from ..mechanics.stability import contact_stability
 
-    out: dict[str, float] = {}
+    out: dict[str, float | int | None] = {}
     try:
         cl = interface_clashes(s)
         out["n_clashes"], out["clash_score"] = float(cl.n_clashes), float(cl.clash_score)
     except Exception:  # noqa: BLE001 - no peptide chain etc.
         out["n_clashes"] = out["clash_score"] = math.nan
+        cl = None
+    if clash_severity:
+        out["n_severe"] = cl.n_severe if cl is not None else None
+        out["max_overlap"] = cl.max_overlap if cl is not None else None
     try:
         st = contact_stability(s)
         out["exp_lost"] = float(st.exp_lost)

@@ -500,3 +500,56 @@ def test_pmhc_detail_identity_uses_ptm_without_imputing_iptm(tmp_path):
     with pytest.raises(ValueError, match="requested rank"):
         read_prediction_confidence(
             summary, generator="tcrmodel2", model_key="ranked_0", detail_path=detail)
+
+
+def test_declared_constructs_and_bulk_clash_severity(tmp_path, monkeypatch):
+    from dataclasses import replace
+    import tcren.annotation.batch
+    import tcren.mhc
+    import tcren.structure
+    from tcren.clashes import interface_clashes
+
+    path = tmp_path / "model.pdb"
+    path.write_text("END\n")
+    residue = _structure().chains[0].residues[0]
+
+    def chain(cid, role, x):
+        atom = Atom("CA", "C", np.array([x, 0., 0.]))
+        return Chain(cid, [replace(residue, atoms=(atom,))], chain_type=role)
+
+    peptide = chain("C", "PEPTIDE", 0.)
+    structures = {
+        "marginal": Structure("marginal", [peptide, chain("D", "MHCa", 2.9)]),
+        "severe": Structure("severe", [peptide, chain("D", "MHCa", 2.6)]),
+        "clash_free": Structure("clash_free", [peptide, chain("D", "MHCa", 10.)]),
+        "tcr": Structure("tcr", [chain("A", "TRA", 0.), chain("B", "TRB", 2.)]),
+        "missing_beta": Structure("missing_beta", [chain("A", "TRA", 0.)]),
+        "peptide_only": Structure("peptide_only", [peptide]),
+    }
+    monkeypatch.setattr(tcren.structure, "import_structure",
+                        lambda _, *, pdb_id, **kwargs: structures[pdb_id])
+    monkeypatch.setattr(tcren.annotation.batch, "annotate_batch",
+                        lambda batch, **kwargs: [None] * len(batch))
+    monkeypatch.setattr(tcren.annotation, "classify_chains", lambda *args, **kwargs: None)
+    monkeypatch.setattr(tcren.mhc, "annotate_mhc_batch", lambda *args, **kwargs: None)
+    manifest = pl.DataFrame({
+        "complex.id": list(structures), "structure": [str(path)] * len(structures),
+        "construct": ["pmhc", "pmhc", "pmhc", "tcr", "tcr", "pmhc"],
+    })
+    tables = inspect_predictions(manifest, threads=1)
+    rows = {r["complex.id"]: r for r in tables["models"].to_dicts()}
+    for key in ("marginal", "severe", "clash_free", "tcr"):
+        assert rows[key]["construct_validation_status"] == "valid"
+        assert rows[key]["descriptor_applicability"] == "not_applicable"
+        assert rows[key]["descriptor_status"] == "incomplete_construct"
+    for key, counts in [("marginal", (1, 0)), ("severe", (1, 1)), ("clash_free", (0, 0))]:
+        direct = interface_clashes(structures[key])
+        assert (direct.n_clashes, direct.n_severe) == counts
+        assert rows[key]["n_severe"] == direct.n_severe
+        assert rows[key]["max_overlap"] == pytest.approx(direct.max_overlap)
+    for key in ("tcr", "missing_beta", "peptide_only"):
+        assert rows[key]["n_severe"] is rows[key]["max_overlap"] is None
+    assert rows["missing_beta"]["construct_validation_status"] == "missing_required_chains"
+    assert rows["missing_beta"]["missing_required_chain_roles"] == "TRB"
+    assert rows["peptide_only"]["missing_required_chain_roles"] == "MHCa"
+    assert set(tables["angles"]["angle_status"]) == {"incomplete_construct"}

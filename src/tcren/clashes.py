@@ -34,6 +34,8 @@ BONDI_RADII: dict[str, float] = {
 }
 _DEFAULT_RADIUS = 1.70
 _MAX_RADIUS = max(BONDI_RADII.values())
+DEFAULT_CLASH_TOLERANCE_A = 0.4
+DEFAULT_SEVERE_OVERLAP_A = 0.6
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,8 +113,8 @@ def _clash_pairs_numpy(P, Pr, Q, Qr, tolerance):
 def interface_clashes(
     structure: Structure,
     *,
-    tolerance: float = 0.4,
-    severe: float = 0.6,
+    tolerance: float = DEFAULT_CLASH_TOLERANCE_A,
+    severe: float = DEFAULT_SEVERE_OVERLAP_A,
     top: int = 8,
 ) -> ClashReport:
     """Detect steric clashes between the peptide chain and its partners.
