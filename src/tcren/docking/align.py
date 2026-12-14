@@ -87,7 +87,7 @@ def _matched_anchors(mobile: Structure, reference: Structure):
 
 @lru_cache(maxsize=4)
 def _reference_structure(reference_id: str) -> Structure:
-    """Load + annotate a canonical reference complex from the Native2026 dataset."""
+    """Load + annotate a canonical reference complex from the Native141226 dataset."""
     s = parse_structure(reference_structure_path(reference_id), pdb_id=reference_id)
     classify_chains(s, organism="human")
     annotate_mhc(s)
@@ -102,7 +102,7 @@ def align_to_native(
 
     ``structure`` must already be chain-typed and MHC-annotated (see
     :func:`tcren.mhc.annotate_mhc`). The reference (default a canonical complex for the
-    structure's MHC class) is loaded from the ``Native2026`` dataset (``tcren.paths``).
+    structure's MHC class) is loaded from the ``Native141226`` dataset (``tcren.paths``).
     """
     from ._transform import kabsch
 

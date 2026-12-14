@@ -34,10 +34,10 @@ HF_REPO = "isalgo/tcren_structures"
 # inside the manuscript's 30-minute reproduction budget. Every file there carries the verbatim
 # command, the released version and the descriptor-catalogue digest that produced it.
 HF_TABLES_REPO = "isalgo/tcren2_reproduce"
-# Native2022 = original 2022 paper PDB set (oracle); Native2026 = the comprehensive 2026
+# Native2022 = original 2022 paper PDB set (oracle); Native141226 = the current
 # TCR:pMHC set the new TCRen is derived from; Canonical2026 = Native2026 after canonical
 # re-orientation (tcren orient). All structures on the Hub are gzipped (*.pdb.gz / *.cif.gz).
-HF_FOLDERS = ("Native2022", "Native2026", "PolyV2022", "Bobisse", "Bigot")
+HF_FOLDERS = ("Native141226", "Native2022", "Native2026", "PolyV2022", "Bobisse", "Bigot")
 CANONICAL_FOLDER = "Canonical2026"
 _HF_TREE = "https://huggingface.co/api/datasets/{repo}/tree/main/{folder}?recursive=true"
 _HF_RESOLVE = "https://huggingface.co/datasets/{repo}/resolve/main/{path}"
@@ -105,7 +105,7 @@ def _hf_files(folder: str, timeout: float, repo: str = HF_REPO) -> list[str]:
 def hf_listing(repo: str = HF_REPO, timeout: float = 60.0) -> dict[str, dict]:
     """Every top-level folder in the dataset repository, with its file count and size.
 
-    HF_FOLDERS is a constant naming five sets, against the fourteen the Hub listed on 2026-09-05,
+    HF_FOLDERS is a constant naming selected sets, against the fourteen the Hub listed on 2026-09-05,
     which is why every other set has been fetched by ad-hoc curl in a SOURCES file rather than by
     this package.
     Hard rule 2 of the manuscript manifest says the data is bootstrapped from HuggingFace, and a

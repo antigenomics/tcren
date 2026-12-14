@@ -53,7 +53,7 @@ AA: tuple[str, ...] = tuple("ACDEFGHIKLMNPQRSTVWY")
 
 #: Degrees between sampled chi values, from -60. Chosen with :data:`DEFAULT_CLASH_TOL` against one
 #: invariant -- a residue the crystal deposited must be admissible at its own position -- by
-#: ``scripts/calibrate_background_scan.py`` over 400 deposited peptide residues in 40 Native2026
+#: ``scripts/calibrate_background_scan.py`` over 400 deposited peptide residues in 40 Native141226
 #: crystals. At 60 degrees and 0.8 angstrom that reads **0.9725**, mean |A| 17.26 of 20, at 23 ms
 #: a structure. Halving the step again does **not** help (0.9700 at 30 degrees, 15x the cost), so
 #: the residual 2.75 % is strained crystal geometry rather than a coarse grid, and tightening
@@ -414,7 +414,7 @@ def reference_free_energy(result: ScanResult, positions, partners, potential, *,
         background: 20-vector of amino-acid frequencies in :data:`AA` order, or ``None`` (default)
             for equimolar.
         beta: inverse temperature in the potential's units.
-        scale: the interface's own coefficient, ``1 / sd_Native2026(Phi_I)``, so several interfaces
+        scale: the interface's own coefficient, ``1 / sd_Native141226(Phi_I)``, so several interfaces
             can be summed commensurably. See :func:`tcren.energetics.scoring._phi_scale`.
 
     Returns:

@@ -5,6 +5,17 @@ All notable changes to `tcren` are recorded here. Format follows
 
 ## [Unreleased]
 
+## [4.11.0]
+
+TCRen 4.11.0 uses Native141226 for the directed TCR–peptide potential
+(`tcren2` or `native141226`). Both MHC interfaces retain MJ. Select
+`released_tcren2` (alias `native2026`) for the 4.10.0 matrix or
+`original_tcren` for the archived Karnaukhov et al. table. The compatibility
+name `karnaukhov2022` continues to select the May 2026 classic revision.
+Recompute scores together when changing references. Previously fitted
+calibrations and the optional EM model retain their original training sets.
+
+
 ## [4.10.0]
 
 - Report missing contacts per receptor chain and lateral docking in the

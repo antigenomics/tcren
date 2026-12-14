@@ -123,14 +123,14 @@ def test_the_curvature_is_a_sum_of_variances(cm, pot):
 
 
 def test_the_interface_weights_are_the_native_scales(cm, pot):
-    """Each surviving interface enters divided by its own Native2026 spread, not raw.
+    """Each surviving interface enters divided by its own Native141226 spread, not raw.
 
     Passing both weights as 1 must change the answer, or the coefficients are not doing anything.
     """
     from tcren.pipeline import _phi_scale
 
-    assert _phi_scale("tcr_peptide", pot) == pytest.approx(1.6389607864045381)
-    assert _phi_scale("peptide_mhc", mj()) == pytest.approx(4.301317384887072)
+    assert _phi_scale("tcr_peptide", pot) == pytest.approx(1.7358090812628042)
+    assert _phi_scale("peptide_mhc", mj()) == pytest.approx(4.657753932023819)
 
     weighted = smoothed_reference(cm, pot, side="peptide")
     raw = smoothed_reference(cm, pot, side="peptide",
@@ -187,9 +187,9 @@ def test_undefined_positions_do_not_evaluate_invalid_arithmetic(monkeypatch, mix
     matrix = SimpleNamespace(aa=aa, energy=fields,
                              positions=[("TRA", "A", i, "A") for i in range(len(fields))])
     monkeypatch.setattr(scoring, "recognition_matrix", lambda *args, **kwargs: matrix)
-    monkeypatch.setattr(scoring, "_phi_scale", lambda *args: 1.0)
+    monkeypatch.setattr(scoring, "_phi_scale", lambda *args, **kwargs: 1.0)
     with np.errstate(invalid="raise", over="raise", divide="raise"):
-        result = smoothed_reference(None, None, mhc_potential=object())
+        result = smoothed_reference(None, SimpleNamespace(name="test"), mhc_potential=object())
     assert result["n_positions"] == int(mixed)
     assert result["dPhi"] == pytest.approx(np.log(19 / 20) if mixed else 0.0)
     assert result["varPhi"] == pytest.approx(0.0, abs=1e-8)

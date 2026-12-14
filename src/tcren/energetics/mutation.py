@@ -503,7 +503,7 @@ def reference_delta(
 #: * varying the **peptide** kills :math:`\Delta\Phi_{\mathrm{TCR:MHC}}` -- no peptide residue is in it;
 #: * varying the **TCR** kills :math:`\Delta\Phi_{\mathrm{pep:MHC}}` -- no TCR residue is in it.
 #:
-#: Each remaining interface is scored with its own potential and divided by its own Native2026
+#: Each remaining interface is scored with its own potential and divided by its own Native141226
 #: scale, so the two surviving terms are commensurate before they are added.
 SMOOTH_INTERFACES: dict[str, tuple[tuple[str, str], ...]] = {
     "peptide": (("tcr_peptide", "to"), ("peptide_mhc", "from")),
@@ -538,7 +538,7 @@ def smoothed_reference(
 
     -- position :math:`i` of the varying chain, amino acid :math:`a`, summed over that position's
     contacts with the frozen partners :math:`y`, each interface weighted by its own
-    :math:`c_I = 1/\mathrm{sd}_{\mathrm{Native2026}}(\Phi_I)`. The partition function therefore
+    :math:`c_I = 1/\mathrm{sd}_{\mathrm{Native141226}}(\Phi_I)`. The partition function therefore
     factorizes exactly, and the reference free energy is available in closed form:
 
     .. math::  \Phi_{\mathrm{ref}} \;=\; -\frac{1}{\beta}\sum_i
@@ -579,7 +579,7 @@ def smoothed_reference(
             chains can be read apart rather than pooled. ``None`` (default) keeps both.
         mhc_potential: the potential for the presentation interface (default Miyazawa-Jernigan,
             which is what :mod:`tcren.pipeline` assigns there).
-        weights: ``{interface: coefficient}`` override; ``None`` (default) reads the Native2026
+        weights: ``{interface: coefficient}`` override; ``None`` (default) reads the Native141226
             scales through :func:`tcren.pipeline._phi_scale`.
 
     Returns:
@@ -602,7 +602,7 @@ def smoothed_reference(
     aa: tuple = ()
     for iface, which in SMOOTH_INTERFACES[side]:
         pot = potential if iface == "tcr_peptide" else mhc_pot
-        c = (weights or {}).get(iface, 1.0 / _phi_scale(iface, pot))
+        c = (weights or {}).get(iface, 1.0 / _phi_scale(iface, pot, legacy=potential.name == "Released TCRen2"))
         rm = recognition_matrix(contact_map, pot, interface=iface, side=which,
                                 tcr_regions=tcr_regions)
         aa = aa or rm.aa

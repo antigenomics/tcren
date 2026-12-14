@@ -28,30 +28,25 @@ Shipped matrices
    * - ``classic``
      - ``TCRen_potential.csv``
      - 380
-     - The *Nat. Comput. Sci.* 2022 derivation, and the historical default returned by
+     - The May 2026 classic revision, and the historical default returned by
        :func:`tcren.potential.tcren`. Derived from the committed oracle contact maps
        restricted to non-redundant structures.
    * - ``tcren2``
      - ``TCRen2_potential.csv``
      - 380
-     - **TCRen2 — the default TCR:peptide potential since 2.11.0.** Redundancy-balanced
-       derivation over the **359 fully annotated αβ** ``Native2026`` crystals the RCSB still
-       holds — the only
-       kind ``derive-potential`` accepts — weighting each structure on both the epitope and
-       the receptor axis (``--balance both``). This is the matrix the TCRen2 manuscript
-       reports.
+     - Default since 4.11.0. Native141226 with both balancing axes.
+   * - ``native2026``
+     - ``Native2026_potential.csv``
+     - 380
+     - Released TCRen2 through 4.10.0. Alias ``released_tcren2``.
+   * - ``original_tcren``
+     - ``Original_TCRen_potential.csv``
+     - 380
+     - Archived Karnaukhov et al. table (2024, doi:10.1038/s43588-024-00653-0).
    * - ``tcren2_em``
      - ``TCRen2_sc_potential.csv``
      - 380
-     - **TCRen2-EM — the self-consistent matrix, shipped beside TCRen2 and not in place of
-       it.** The same estimator, reference state, pseudocount and crystals as ``tcren2``;
-       what changes is what is counted. Every *available* residue pair contributes, weighted
-       by the probability the coupled contact model gives it, and the matrix is re-derived and
-       refitted until it stops moving
-       (:func:`tcren.potts.fit_selfconsistent`, :func:`tcren.potential.tcren2_em`). It moves
-       TCRen2 less than the 2022 → 2026 re-derivation did — Pearson *r* = 0.944 against
-       TCRen2, against *r* = 0.867 between TCRen2 and ``classic`` — and the movement lands in
-       the cells the crystal tally left thin.
+     - Historical self-consistent fit on Native2026.
    * - ``mj1996``
      - ``MJ1996_contact_energies.csv``
      - 400
@@ -77,15 +72,7 @@ Shipped matrices
      - 47 records
      - The whole of AAindex3, verbatim. See :ref:`aaindex-resource`.
 
-``classic`` and ``tcren2`` differ substantially — Pearson :math:`r` = 0.867 over the 380
-shared cells, with a maximum absolute difference of 0.943 on a TCRen2 range of
-2.95 (-1.25 to +1.70).
-They are not interchangeable, and a score computed under one cannot be compared with a
-score computed under the other. ``tcren2`` also changed at 2.11.0 (374 → 362 structures) and
-again at 3.3.0 (362 → 359, when three withdrawn PDB entries were dropped), so scores are not
-strictly comparable across either boundary. The second change is small — the two matrices agree
-at *r* = 0.9996 over all 380 cells with a largest shift of 0.104 — but it is still a different
-matrix.
+Recompute scores on a common matrix before comparing different releases.
 
 Cysteine is dropped from the ``from`` axis as a data convention, which is why the TCRen
 matrices carry 380 cells (19 × 20) rather than 400.
@@ -134,30 +121,17 @@ These explicit overrides are unavailable with ``--loo``.
 .. code-block:: console
 
    $ tcren derive-potential \
-       --structure-dir "$TCREN_DATA_DIR/Native2026" \
+       --structure-dir "$TCREN_DATA_DIR/Native141226" \
        --balance both \
        -o TCRen2_potential.csv
 
-That is the whole command, and it is the one the released matrix was derived with. There is no
-flag controlling the α:β restriction because it is unconditional: a structure missing either CDR3
-or the peptide is out of scope for this potential, and the command says so as it drops them. On
-``Native2026`` it keeps **362 of 374** — the 12 it drops are 3 pMHC-only, 8 single-chain and one
-γδ. It then drops the PDB entries the RCSB has withdrawn, listed with their reasons in
-``data/pdb_withdrawn.csv``, which removes three more and leaves **359**. Two of those three,
-``1jtr`` and ``4zez``, are superseded by ``1mwa`` and ``5jzi``, both already in the set, so keeping
-them counted one complex twice in a set built to be non-redundant, and the redundancy weighting
-cannot see it because the two carry different ids. The third, ``4euq``, has no successor: the RCSB
-records that its TCR α chain was modelled from the wrong gene at positions 93–98, which is the
-CDR3α region this potential reads. ``--keep-withdrawn`` restores all three, for auditing the
-difference and nothing else. Making it optional would be a trap rather than a convenience, because ``--balance`` skips a
-structure carrying a null on any weighting axis and the derivation then defaults it to weight 1.0,
-the maximum, so the least usable files would have counted for the most.
+Of 427 entries, 406 have paired CDR3 and peptide sequences. Three are
+withdrawn. The 28IL supersession record also identifies 8RJ5 as its
+predecessor. Both entries occur in this panel, so only 28IL contributes.
+All 402 eligible structures determine the weights. Of these, 393 supply
+8,577 contacts. The other nine have zero contact counts.
 
-The second command runs the whole pipeline — parse, annotate, contacts, derive — over all
-374 structures in roughly 20 seconds, so there is no reason to cache a derived matrix
-rather than rebuild it.
-
-``tcren2_em``, from the same crystals, through the self-consistent loop:
+The historical self-consistent fit uses Native2026.
 
 .. code-block:: console
 
@@ -183,13 +157,7 @@ plain one exactly.
 Weighting
 ---------
 
-The PDB is redundant on more than one axis, and the two are comparable in size. Over the
-374 ``Native2026`` crystals there are 230 distinct epitopes and 226 distinct receptors;
-212 structures share their epitope with at least one other and 223 share their receptor,
-with largest groups of 9 and 10 respectively. Correcting only for epitope leaves receptor
-bias untouched, and the two corrections pull the matrix in measurably different directions
-— an epitope-balanced and a receptor-balanced matrix agree at only Pearson *r* = 0.86,
-which is *less* than either agrees with the unweighted matrix.
+The 402 structures contain 249 peptide sequences and 255 paired CDR3 sequences.
 
 ``--balance epitope|tcr|both``
     For structure :math:`i` with :math:`n_a(i)` structures sharing its value on axis

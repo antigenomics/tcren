@@ -404,7 +404,7 @@ def _bundled(filename: str) -> Path:
 
 
 @lru_cache(maxsize=None)
-@not_in_tcren2('The bundled May-2026 classic matrix under the historical 2022 alias; distinct from the original-paper table (see SOURCES). TCRen2 is tcren.potential.tcren2() and is the default since 2.11.0; the two correlate at r = 0.867 with a maximum absolute difference of 0.943 and are not interchangeable.')
+@not_in_tcren2("May 2026 classic revision. See original_tcren for the archived table.")
 def tcren() -> Potential:
     """Load the bundled classic TCRen potential (cached; treat as read-only)."""
     return Potential.from_csv(_bundled("TCRen_potential.csv"), name="TCRen")
@@ -412,34 +412,27 @@ def tcren() -> Potential:
 
 @lru_cache(maxsize=None)
 def tcren2() -> Potential:
-    """Load the bundled TCRen2 potential (cached; treat as read-only).
-
-    The redundancy-balanced derivation over the **359 fully annotated αβ** ``Native2026``
-    crystals, the default TCR:peptide potential since 2.11.0, and the matrix the TCRen2
-    manuscript reports. It is **not** interchangeable with :func:`tcren`: the two correlate at
-    Pearson *r* = 0.867 with a maximum absolute difference of 0.943 over a range of 2.95, so
-    scores computed under one cannot be compared with scores under the other.
-    """
+    """Load the directed Native141226 TCR–peptide matrix, balanced on both axes."""
     return Potential.from_csv(_bundled("TCRen2_potential.csv"), name="TCRen2")
+
+
+@lru_cache(maxsize=None)
+def native2026() -> Potential:
+    """Load Released TCRen2 from Native2026 for historical comparisons."""
+    return Potential.from_csv(_bundled("Native2026_potential.csv"), name="Released TCRen2")
+
+
+@lru_cache(maxsize=None)
+def original_tcren() -> Potential:
+    """Load Original TCRen from the archived Karnaukhov et al. table."""
+    return Potential.from_csv(_bundled("Original_TCRen_potential.csv"), name="Original TCRen")
 
 
 @lru_cache(maxsize=None)
 def tcren2_em() -> Potential:
     """Load the bundled self-consistent TCRen2-EM potential (cached; treat as read-only).
 
-    Same estimator, same reference state and same pseudocount as :func:`tcren2`, over the same
-    ``Native2026`` crystals — what differs is *what is counted*. :func:`tcren2` tallies the
-    contacts the crystal shows; this tallies every available pair weighted by the probability the
-    coupled contact model gives it, re-derived and refitted until the matrix stops moving
-    (:func:`tcren.potts.fit_selfconsistent`).
-
-    It is a **smaller** perturbation of :func:`tcren2` than :func:`tcren` is: Pearson *r* = 0.944
-    against TCRen2 over the 380 cells, against *r* = 0.867 between TCRen2 and the bundled classic matrix. The
-    movement concentrates where the crystal tally was thin — mean absolute shift 0.152 in the
-    quartile of cells holding a median of 2 observations, 0.057 in the quartile holding 47.
-
-    Scores under this matrix are still not comparable with scores under :func:`tcren2`; it ships
-    beside the default rather than replacing it.
+    This historical self-consistent fit uses Native2026.
     """
     return Potential.from_csv(_bundled("TCRen2_sc_potential.csv"), name="TCRen2-EM")
 

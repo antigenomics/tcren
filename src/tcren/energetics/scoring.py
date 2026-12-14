@@ -483,17 +483,19 @@ def central_strain(profile: pl.DataFrame, band: float = 1 / 3) -> float:
 # pipeline concern, it is the energy concern this module already owns. `pipeline` now imports them
 # from here, which is the direction the dependency was always meant to run.
 
-def _phi_scale(interface: str, potential: Potential) -> float:
+def _phi_scale(interface: str, potential: Potential, *, legacy: bool = False) -> float:
     """The scale that makes one interface energy commensurate with the other two.
 
-    The Native2026 standard deviation of that interface's energy under that potential, read from
+    The native reference standard deviation of that interface's energy under that potential, read from
     the frozen moments; :meth:`Potential.scale` (the sd of the potential's own matrix) when the
     pair is not tabulated, which is what an unbundled potential or a non-default assignment gets.
     """
     from ..reliability import moments
 
-    key = f"{interface}|{potential.name}"
-    entry = moments().get("phi", {}).get(key)
+    legacy = legacy or potential.name == "Released TCRen2"
+    name = "TCRen2" if potential.name == "Released TCRen2" else potential.name
+    key = f"{interface}|{name}"
+    entry = moments()["phi_native2026" if legacy else "phi"].get(key)
     return float(entry["sd"]) if entry else potential.scale()
 
 
