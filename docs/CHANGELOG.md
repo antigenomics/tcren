@@ -5,6 +5,14 @@ All notable changes to `tcren` are recorded here. Format follows
 
 ## [Unreleased]
 
+## [4.11.1]
+
+Single-chain peptide–beta2m–HLA trimers are resolved before short accessory
+chains are classified. This recovers the ligand in 11OE and 9ZEP–9ZEV
+and prevents CD3 contacts from entering the peptide score of 9C3E.
+The default matrix and all three interface scales have been regenerated.
+Version 4.11.0 was withdrawn before PyPI publication.
+
 ## [4.11.0]
 
 TCRen 4.11.0 uses Native141226 for the directed TCR–peptide potential

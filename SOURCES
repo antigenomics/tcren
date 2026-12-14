@@ -131,7 +131,7 @@ side, so it must not be symmetrised or decomposed.
 
 ## Directed TCR–peptide potentials
 
-TCRen 4.11.0 uses Native141226 for the directed TCR–peptide potential
+TCRen 4.11.1 uses Native141226 for the directed TCR–peptide potential
 (`tcren2` or `native141226`). Both MHC interfaces retain MJ. Select
 `released_tcren2` (alias `native2026`) for the 4.10.0 matrix or
 `original_tcren` for the archived Karnaukhov et al. table. The compatibility
@@ -144,9 +144,9 @@ calibrations and the optional EM model retain their original training sets.
   d8880ababe4a3999e271ea10905aa243b552b4de47b29a7db64d7c0bdd386dc2.
   Run `tcren fetch-data --sets Native141226` and
   `tcren derive-potential --structure-dir "$TCREN_DATA_DIR/Native141226" --balance both -o TCRen2_potential.csv`.
-  Of 427 entries, 406 have peptide and paired CDR3 annotations. Removing
+  Of 427 entries, 414 have peptide and paired CDR3 annotations. Removing
   1JTR, 4ZEZ, 4EUQ and the predecessor 8RJ5 when 28IL is present leaves
-  402 structures for weighting. 393 contribute 8,577 contacts.
+  410 structures for weighting. 401 contribute 8,696 contacts.
 - Run `python scripts/native_scales.py "$TCREN_DATA_DIR/Native141226"` to reproduce
   the three `phi` moments in reliability_moments.json. These use the entire
   inventory, including zero scores, following the original population-SD rule.

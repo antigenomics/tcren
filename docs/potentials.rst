@@ -34,7 +34,7 @@ Shipped matrices
    * - ``tcren2``
      - ``TCRen2_potential.csv``
      - 380
-     - Default since 4.11.0. Native141226 with both balancing axes.
+     - Default since 4.11.1. Native141226 with both balancing axes.
    * - ``native2026``
      - ``Native2026_potential.csv``
      - 380
@@ -125,11 +125,11 @@ These explicit overrides are unavailable with ``--loo``.
        --balance both \
        -o TCRen2_potential.csv
 
-Of 427 entries, 406 have paired CDR3 and peptide sequences. Three are
+Of 427 entries, 414 have paired CDR3 and peptide sequences. Three are
 withdrawn. The 28IL supersession record also identifies 8RJ5 as its
 predecessor. Both entries occur in this panel, so only 28IL contributes.
-All 402 eligible structures determine the weights. Of these, 393 supply
-8,577 contacts. The other nine have zero contact counts.
+All 410 eligible structures determine the weights. Of these, 401 supply
+8,696 contacts. The other nine have zero contact counts.
 
 The historical self-consistent fit uses Native2026.
 
@@ -157,7 +157,7 @@ plain one exactly.
 Weighting
 ---------
 
-The 402 structures contain 249 peptide sequences and 255 paired CDR3 sequences.
+The 410 structures contain 249 peptide sequences and 259 paired CDR3 sequences.
 
 ``--balance epitope|tcr|both``
     For structure :math:`i` with :math:`n_a(i)` structures sharing its value on axis
