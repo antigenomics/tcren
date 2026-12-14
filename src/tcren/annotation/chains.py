@@ -7,7 +7,7 @@ separate step in :mod:`tcren.mhc` (``annotate_mhc`` / ``mhc.mapper``).
 
 from __future__ import annotations
 
-from ..structure.model import RECEPTOR_TYPES, RegionMarkup, Structure
+from ..structure.model import RECEPTOR_TYPES, Chain, RegionMarkup, Structure
 from .arda_adapter import annotate_chains, apply_records, score_records
 
 _SPECIES = {"human": "Human", "mouse": "Mouse"}
@@ -33,6 +33,35 @@ def _tag_peptide(chain) -> None:
             residues=list(chain.residues),
         )
     ]
+
+
+def _split_trimer(structure: Structure, remaining: list[Chain]) -> bool:
+    """Resolve peptide–beta2m–HLA fusions before classifying short accessory chains."""
+    for chain in remaining:
+        seq = chain.sequence()
+        start = seq.find("IQRTPKIQVYSR")
+        end = seq.find("SHSMRYF")
+        if not (7 <= start <= 25 and 80 <= end - start <= 105):
+            continue
+        # The unresolved linker separates the peptide from beta2m in these deposits.
+        residues = chain.residues
+        if residues[start].pdb_index - residues[start - 1].pdb_index <= 1:
+            continue
+        ids = {c.chain_id for c in structure.chains}
+        if "PEP" in ids or "B2M" in ids:
+            continue
+        pep = Chain(chain_id="PEP", residues=residues[:start])
+        _tag_peptide(pep)
+        beta = Chain(chain_id="B2M", residues=residues[start:end], chain_type="MHC")
+        chain.residues = residues[end:]
+        chain.chain_type = "MHC"
+        # Other subunits in the intact CD3 assembly include short zeta fragments.
+        for other in remaining:
+            if other is not chain:
+                other.chain_type = "OTHER"
+        structure.chains.extend([pep, beta])
+        return True
+    return False
 
 
 def _records_for(structure, organism, precomputed):
@@ -94,6 +123,8 @@ def classify_chains(
     structure.complex_species = _SPECIES.get(used_organism)
 
     remaining = [c for c in structure.chains if c.chain_type not in RECEPTOR_TYPES]
+    if _split_trimer(structure, remaining):
+        return
     for chain in remaining:
         if len(chain.residues) <= peptide_max_len:
             _tag_peptide(chain)

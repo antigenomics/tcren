@@ -129,8 +129,8 @@ def test_the_interface_weights_are_the_native_scales(cm, pot):
     """
     from tcren.pipeline import _phi_scale
 
-    assert _phi_scale("tcr_peptide", pot) == pytest.approx(1.7358090812628042)
-    assert _phi_scale("peptide_mhc", mj()) == pytest.approx(4.657753932023819)
+    assert _phi_scale("tcr_peptide", pot) == pytest.approx(1.6637363122436406)
+    assert _phi_scale("peptide_mhc", mj()) == pytest.approx(4.489251716972591)
 
     weighted = smoothed_reference(cm, pot, side="peptide")
     raw = smoothed_reference(cm, pot, side="peptide",

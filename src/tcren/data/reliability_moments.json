@@ -411,18 +411,18 @@
   "phi": {
     "_note": "Native141226, all 427 entries, unweighted population moments of raw interface scores. See scripts/native_scales.py.",
     "tcr_peptide|TCRen2": {
-      "mean": -1.2670320905781665,
-      "sd": 1.7358090812628042,
+      "mean": -1.2817496493581726,
+      "sd": 1.6637363122436406,
       "n": 427
     },
     "tcr_mhc|MJ": {
-      "mean": 0.6444730679156908,
-      "sd": 2.1320299375071845,
+      "mean": 0.6901170960187353,
+      "sd": 2.134060512732197,
       "n": 427
     },
     "peptide_mhc|MJ": {
-      "mean": -9.01135831381733,
-      "sd": 4.657753932023819,
+      "mean": -9.163817330210772,
+      "sd": 4.489251716972591,
       "n": 427
     }
   },
