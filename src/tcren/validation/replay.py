@@ -235,7 +235,7 @@ def replay_manifest(manifest: Path, output: Path, *, legacy: bool = False) -> No
     ids = [row["id"] for row in comparisons]
     if not ids or any(not isinstance(key, str) or not key for key in ids) or len(ids) != len(set(ids)):
         raise ValueError("Require a nonempty manifest with unique comparison IDs")
-    base = Path.cwd() if legacy else manifest.resolve().parent
+    base = Path() if legacy else manifest.resolve().parent
     records = []
     for row in comparisons:
         reference = row["reference"]
