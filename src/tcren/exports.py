@@ -358,8 +358,13 @@ def export_structure(structure, quantity: str, peptide_potential: Potential,
         raise ValueError("contact-context requires tcr_peptide")
     table = cm.interface(interface)
     if quantity == "contact-context":
+        from .contact_types import classify_contacts
         from .topology.contact_context import contact_context
+
         table = contact_context(structure, table, potential)
+        table = classify_contacts(table, scheme="v2").with_columns(
+            pl.lit(None, dtype=pl.Boolean).alias("is_stacking")
+        )
     identity = residue_identity(structure)
     for side in ("from", "to"):
         keys = ["chain.id", "residue.index", "residue.index.pdb", "insertion_code"]

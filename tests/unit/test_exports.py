@@ -513,3 +513,47 @@ def test_weighted_cli_forwards_all_three_explicit_matrices(monkeypatch, tmp_path
     assert captured['graph_weighting']=='boltzmann' and captured['graph_beta']==1.0
     for field,value in [('peptide_potential',-1.),('mhc_potential',-2.),('pmhc_potential',-3.)]:
         assert captured[field].matrix['value'].to_list()==[value]
+
+
+def test_contact_context_chemistry_matches_closest_pair_and_keeps_empty_schema():
+    from tcren.contact_types import classify_contacts
+
+    structure = typed_structure()
+    for cutoff in (5.0, 0.01):
+        table = exports.export_structure(structure, "contact-context", classic(), mj(), cutoff=cutoff)
+        contacts = ContactMap.from_structure(structure, cutoff=cutoff).interface("tcr_peptide")
+        expected = classify_contacts(contacts, scheme="v2")
+        flags = [name for name in expected.columns if name.startswith("is_") and name != "is_stacking"]
+        columns = ["contact.type", *flags]
+        assert_frame_equal(table.select(columns), expected.select(columns))
+        assert table.schema["is_stacking"] == pl.Boolean
+        assert table["is_stacking"].null_count() == table.height
+        assert table.is_empty() == (cutoff == 0.01)
+
+
+def test_screen_descriptors_reuse_typed_batch_without_search(monkeypatch):
+    import tcren.annotation.batch
+    import tcren.mhc
+    import tcren.recognition
+    from tcren.cli import _screen_descriptors
+    from tcren.screen import CohortKind
+
+    structure = typed_structure()
+    recognition_table = tcren.recognition.recognition_table
+    baseline = recognition_table([(structure.pdb_id, structure)], threads=1, annotate=False,
+                                 include=("interface", "topology"))[0]
+
+    def fail(*args, **kwargs):
+        pytest.fail("screen descriptors repeated annotation")
+
+    def spy(*args, **kwargs):
+        assert kwargs["annotate"] is False
+        return recognition_table(*args, **kwargs)
+
+    monkeypatch.setattr(tcren.annotation.batch, "_batch_annotate", fail)
+    monkeypatch.setattr(tcren.mhc, "annotate_mhc_batch", fail)
+    monkeypatch.setattr(tcren.recognition, "recognition_table", spy)
+    row = _screen_descriptors([structure], CohortKind.TCR_RANKING,
+                              organism="human", threads=1).row(0, named=True)
+    for name in ("sc_shape", "g_cyclo_frac"):
+        assert row[name] == pytest.approx(baseline[name], nan_ok=True)

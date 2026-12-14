@@ -184,6 +184,13 @@ Here B is the binary incidence matrix of all TCR:peptide contacts, u is a TCR
 residue and v a peptide residue. Framework contacts remain identifiable; these
 are graph cycles, not geometric loops or spatial Betti numbers.
 
+``contact.type`` reports the highest-priority v2 chemistry label for the closest
+heavy-atom pair. The overlapping ``is_*`` booleans use that same pair and the
+distance and residue/atom heuristics in :mod:`tcren.contact_types`. Hydrogen-bond
+flags indicate compatible heavy atoms within the heuristic distance. Ring
+stacking is unassessed (null ``is_stacking``). Use ``--quantity contact-atoms``
+to inspect all atomic witnesses and coordinate-based stacking.
+
 The closest peptide atom is projected onto the existing receptor-free pMHC
 surface grid. Rows retain its height, the projected cell's peptide/MHC ownership,
 surface height and KD hydropathy, and height minus the existing 90th-percentile
