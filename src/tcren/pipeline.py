@@ -24,7 +24,7 @@ from .annotation import classify_chains
 from .contactmap import ContactMap
 from .contacts.table import residue_annotation
 from .mhc import MhcCall, annotate_mhc
-from .potential import Potential, keskin, mj, tcren, tcren2, tcren2_em
+from .potential import Potential, keskin, mj, native2026, original_tcren, tcren, tcren2, tcren2_em
 from .energetics.scoring import _interface_energy, _phi_scale
 from .structure.io import import_structure
 from .structure.model import PEPTIDE_TYPE, TCR_TYPES, Structure
@@ -41,6 +41,10 @@ _INTERFACE_POTENTIAL = {"tcr_peptide": "tcren2", "tcr_mhc": "mj", "peptide_mhc":
 # See SOURCES for the distinct original-paper table; the bare `tcren` alias stays absent.
 _BUNDLED_POTENTIALS = {
     "tcren2": tcren2,
+    "native141226": tcren2,
+    "native2026": native2026,
+    "released_tcren2": native2026,
+    "original_tcren": original_tcren,
     "tcren2_em": tcren2_em,
     "karnaukhov2022": tcren,
     "mj": mj,

@@ -129,20 +129,29 @@ side, so it must not be symmetrised or decomposed.
   The original saved CSV can be supplied explicitly through `--potential CSV`;
   this provenance correction changes no coefficients or defaults.
 
-## `TCRen2_potential.csv` — derived
+## Directed TCR–peptide potentials
 
-The **default** TCR↔peptide potential since 2.11.0, and the matrix the TCRen2 manuscript reports.
-**Directed**, like `TCRen_potential.csv`: rows are the TCR side, columns the peptide side.
+TCRen 4.11.0 uses Native141226 for the directed TCR–peptide potential
+(`tcren2` or `native141226`). Both MHC interfaces retain MJ. Select
+`released_tcren2` (alias `native2026`) for the 4.10.0 matrix or
+`original_tcren` for the archived Karnaukhov et al. table. The compatibility
+name `karnaukhov2022` continues to select the May 2026 classic revision.
+Recompute scores together when changing references. Previously fitted
+calibrations and the optional EM model retain their original training sets.
 
-- Origin: derived by us from the `Native2026` TCR:pMHC crystals, redundancy-balanced on both the
-  epitope and the receptor axis. Since 3.3.0 the derivation runs on **359 of the 374** deposited
-  structures — the unconditional αβ filter drops 12 (3 pMHC-only, 8 single-chain, 1 γδ) and the
-  withdrawn-entry rule drops 3 more.
-- Regenerate: `tcren fetch-data`, then
-  `tcren derive-potential --structure-dir "$TCREN_DATA_DIR/Native2026" --balance both -o TCRen2_potential.csv`.
-  `data/potentials.json` records the recipe verbatim and
-  `tests/regression/test_shipped_potentials.py` reproduces the file from it.
-- Loader: `tcren.potential.tcren2()`; it is the default the TCR:peptide interface scores under.
+- Native141226 is frozen at isalgo/tcren_structures revision
+  7eeb0faa5e9649b723d024d2bdc15c5e1345ef18. Metadata SHA-256
+  d8880ababe4a3999e271ea10905aa243b552b4de47b29a7db64d7c0bdd386dc2.
+  Run `tcren fetch-data --sets Native141226` and
+  `tcren derive-potential --structure-dir "$TCREN_DATA_DIR/Native141226" --balance both -o TCRen2_potential.csv`.
+  Of 427 entries, 406 have peptide and paired CDR3 annotations. Removing
+  1JTR, 4ZEZ, 4EUQ and the predecessor 8RJ5 when 28IL is present leaves
+  402 structures for weighting. 393 contribute 8,577 contacts.
+- Native2026_potential.csv is the unmodified v4.10.0 TCRen2_potential.csv.
+  The same command with Native2026 reproduces this legacy parameter file.
+- Original_TCRen_potential.csv comes from
+  `git show e2b6b95b6bdf876d6bd92f9eda733ec240cb43c3:TCRen_potential.csv | sed '1s/TCRen/value/'`.
+  Karnaukhov et al. Nature Computational Science (2024), doi:10.1038/s43588-024-00653-0.
 
 ## `pdb_withdrawn.csv` — curated (2026-09-04)
 

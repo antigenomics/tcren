@@ -138,8 +138,14 @@ def fetch_ids(ids: list[str], dest: Path | None = None, organism: str = "human")
 
 def native2026_ids() -> list[str]:
     """PDB ids of the local Native2026 set (the seed for a ``pdb_recent`` refresh)."""
+    return native_ids("Native2026")
+
+
+def native_ids(folder="Native141226") -> list[str]:
+    """Local structure stems, excluding the roster and documentation."""
     from .paths import native_dir
     from .structure import structure_id_from_path
+    from .structure.io import is_structure_file
 
-    d = native_dir()
-    return sorted({structure_id_from_path(p) for p in d.glob("*") if p.is_file()}) if d.is_dir() else []
+    d = native_dir(folder)
+    return sorted({structure_id_from_path(p) for p in d.glob("*") if p.is_file() and is_structure_file(p)}) if d.is_dir() else []

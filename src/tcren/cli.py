@@ -836,7 +836,7 @@ def derive_potential(
     ),
     keep_withdrawn: bool = typer.Option(
         False, "--keep-withdrawn",
-        help="keep PDB entries the RCSB has withdrawn. Off by default and only for auditing the "
+        help="keep withdrawn and superseded PDB entries. Off by default and only for auditing the "
              "difference; see data/pdb_withdrawn.csv for what is dropped and why",
     ),
 ) -> None:
@@ -900,6 +900,9 @@ def derive_potential(
         if not keep_withdrawn:
             from .potential import withdrawn_ids
             drop = withdrawn_ids()
+            # 28IL explicitly supersedes 8RJ5 in its mmCIF. Older panels lack 28IL.
+            if "28il" in markup["pdb.id"].str.to_lowercase():
+                drop.add("8rj5")
             present = markup.filter(pl.col("pdb.id").str.to_lowercase().is_in(drop))
             if present.height:
                 before_w = markup.height
@@ -1011,7 +1014,7 @@ def fetch_data(
     canonical: bool = typer.Option(True, "--canonical/--no-canonical", help="also fetch Canonical2026"),
     sets: str = typer.Option(
         "", "--sets",
-        help="comma-separated set names, or 'all'. Default: Native2026 (+ Canonical2026). "
+        help="comma-separated set names, or 'all'. Default: Native141226 (+ Canonical2026). "
              "Use --list to see what exists",
     ),
     list_only: bool = typer.Option(False, "--list", help="list every set on the Hub and exit"),
@@ -1025,7 +1028,7 @@ def fetch_data(
 ) -> None:
     """Populate ``data/`` with the reference structure sets from the HF dataset.
 
-    Run once at install (``setup.sh`` does this). With no options it fetches ``Native2026`` (the
+    Run once at install (``setup.sh`` does this). With no options it fetches ``Native141226`` (the
     orientation references) and ``Canonical2026`` (the default ``superimpose`` database) into
     ``$TCREN_DATA_DIR``, skipping what is already there.
 
@@ -1070,7 +1073,7 @@ def fetch_data(
                 f"no such set on {bootstrap.HF_REPO}: {', '.join(unknown)}. "
                 f"Run `tcren fetch-data --list` to see what exists")
     else:
-        folders = ("Native2026",) + (("Canonical2026",) if canonical else ())
+        folders = ("Native141226",) + (("Canonical2026",) if canonical else ())
 
     summary = bootstrap.fetch_hf_structures(out, folders=folders, force=force)
     for k, v in summary.items():
@@ -1106,13 +1109,13 @@ def fetch_recent(
 ) -> None:
     """Download recent TCR-pMHC structures from RCSB into data/pdb_recent.
 
-    Seeds with the Native2026 ids; with --discover also full-text-searches RCSB for new
+    Seeds with the Native141226 ids; with --discover also full-text-searches RCSB for new
     entries. Each is pulled as mmCIF (.cif.gz; handles extended PDB ids), annotated, and kept
     only if it has all 5 required chains (MHCa + b2m/MHCb + peptide + TCR pair).
     """
-    from .recent import discover_similar, fetch_ids, native2026_ids
+    from .recent import discover_similar, fetch_ids, native_ids
 
-    ids = native2026_ids()
+    ids = native_ids()
     if discover:
         have = set(ids)
         ids = ids + [i for i in discover_similar(after_date=after) if i not in have]
@@ -1220,7 +1223,7 @@ def _candidate_score_chunk(work):
 def score(
     structures: list[str] = typer.Option(..., "-s", "--structures", help="structure file(s), directory, .tar.gz, glob, or a .txt manifest of paths; repeatable and comma-separable"),
     candidates: Path = typer.Option(..., "-c", "--candidates", help="candidate epitopes file"),
-    potential: str | None = typer.Option(None, "-p", "--potential", help="potential: bundled name (tcren2|tcren2_em|karnaukhov2022|mj|keskin) or CSV path (default: tcren2)"),
+    potential: str | None = typer.Option(None, "-p", "--potential", help="potential: bundled name (tcren2|native141226|native2026|released_tcren2|original_tcren|tcren2_em|karnaukhov2022|mj|keskin) or CSV path (default: tcren2)"),
     potential_map: Path | None = typer.Option(None, "--potential-map", exists=True, dir_okay=False, help="TSV: complex.id,potential; frozen bundled name or CSV per scored template; mutually exclusive with --potential"),
     out: Path = typer.Option("candidate_epitopes_TCRen.csv", "-o", "--out"),
     interface: str = typer.Option("tcr_peptide", "--interface"),
@@ -1430,7 +1433,7 @@ def ddg_cmd(
     side: str = typer.Option("peptide", "--side", help="which side the alanine scan walks: peptide|tcr|both"),
     virtual: bool = typer.Option(False, "--virtual", help="alanine scan without moving atoms (fast; peptide side only)"),
     mutant: list[str] = typer.Option(None, "--mutant", help="mutant peptide(s); repeat for several (neoantigen mode)"),
-    potential: str | None = typer.Option(None, "-p", "--potential", help="potential: bundled name (tcren2|tcren2_em|karnaukhov2022|mj|keskin) or CSV path (default: tcren2)"),
+    potential: str | None = typer.Option(None, "-p", "--potential", help="potential: bundled name (tcren2|native141226|native2026|released_tcren2|original_tcren|tcren2_em|karnaukhov2022|mj|keskin) or CSV path (default: tcren2)"),
     out: Path = typer.Option("ddg.csv", "-o", "--out"),
     interface: str = typer.Option("tcr_peptide", "--interface", help="tcr_peptide|tcr_mhc|peptide_mhc|complex (both peptide-bearing interfaces summed)"),
     mhc_potential: str | None = typer.Option(None, "--mhc-potential", help="peptide:MHC potential for --interface complex (default: Miyazawa-Jernigan)"),
@@ -1578,7 +1581,7 @@ def cpl_cmd(
 def rank(
     structures: Path = typer.Option(..., "-s", "--structures", help="structure file, directory, or .tar.gz (.pdb/.cif/.pdb.gz/.cif.gz)"),
     candidates: Path = typer.Option(None, "-c", "--candidates", help="peptides to rank; default: each structure's native peptide"),
-    potential: str | None = typer.Option(None, "-p", "--potential", help="potential: bundled name (tcren2|tcren2_em|karnaukhov2022|mj|keskin) or CSV path (default: tcren2)"),
+    potential: str | None = typer.Option(None, "-p", "--potential", help="potential: bundled name (tcren2|native141226|native2026|released_tcren2|original_tcren|tcren2_em|karnaukhov2022|mj|keskin) or CSV path (default: tcren2)"),
     out: Path = typer.Option("rank.csv", "-o", "--out"),
     interface: str = typer.Option("tcr_peptide", "--interface", help="tcr_peptide|tcr_mhc|peptide_mhc"),
     regions: str = typer.Option("all", "--regions", help="TCR regions on the TCR side: all|cdr|cdr+fr (default: all)"),
@@ -1888,7 +1891,7 @@ def scoring(
     db: Path = typer.Option(None, "--db", help="canonical database dir (default: data/Canonical2026)"),
     organism: str = typer.Option("human", "--organism"),
     cutoff: float = typer.Option(5.0, "--cutoff", help="heavy-atom contact distance threshold (Å)"),
-    tcr_peptide_potential: str = typer.Option(None, "--tcr-peptide-potential", help="potential for the TCR↔peptide interface: bundled name (tcren2|tcren2_em|karnaukhov2022|mj|keskin) or CSV path (default: tcren2)"),
+    tcr_peptide_potential: str = typer.Option(None, "--tcr-peptide-potential", help="potential for the TCR↔peptide interface: bundled name (tcren2|native141226|native2026|released_tcren2|original_tcren|tcren2_em|karnaukhov2022|mj|keskin) or CSV path (default: tcren2)"),
     tcr_mhc_potential: str = typer.Option(None, "--tcr-mhc-potential", help="potential for the TCR↔MHC interface: bundled name or CSV path (default: mj)"),
     peptide_mhc_potential: str = typer.Option(None, "--peptide-mhc-potential", help="potential for the peptide↔MHC interface: bundled name or CSV path (default: mj)"),
     regions: str = typer.Option("all", "--regions", help="TCR regions on the TCR side: all|cdr|cdr+fr (default: all)"),
@@ -2892,7 +2895,7 @@ def potts_fit_cmd(
                                         "factorised model, whose log Z is then exact"),
     coupling_matrix: str | None = typer.Option(
         None, "--coupling-matrix",
-        help="fix J to one scale on a bundled potential (tcren2|tcren2_em|tcren|mj|mj1996|keskin) instead "
+        help="fix J to one scale on a bundled potential (tcren2|native141226|native2026|released_tcren2|original_tcren|tcren2_em|tcren|mj|mj1996|keskin) instead "
              "of fitting 400 free cells; competing matrices then carry identical parameter counts"),
     balance: str | None = typer.Option(
         None, "--balance", help="down-weight structure redundancy: epitope|tcr|both"),

@@ -97,3 +97,14 @@ def test_tcren2_em_reaches_the_potts_pin():
     em = centred_potential("tcren2_em")
     assert em.shape == (20, 20)
     assert not np.allclose(em, centred_potential("tcren2"))
+
+
+def test_dated_potentials_are_distinct():
+    def matrix(key):
+        return _resolve_potentials({"tcr_peptide": key})["tcr_peptide"].matrix
+
+    assert matrix("native141226").equals(tcren2().matrix)
+    assert matrix("native2026").equals(matrix("released_tcren2"))
+    assert not matrix("native2026").equals(tcren2().matrix)
+    assert not matrix("original_tcren").equals(tcren().matrix)
+    assert matrix("original_tcren")["value"][0] == pytest.approx(-0.159821530034949)

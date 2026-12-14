@@ -11,7 +11,7 @@ import tcren.paths as paths
 
 def test_reference_local_hit(tmp_path, monkeypatch):
     monkeypatch.setenv("TCREN_DATA_DIR", str(tmp_path))
-    nat = tmp_path / "Native2026"
+    nat = tmp_path / "Native141226"
     nat.mkdir()
     with gzip.open(nat / "1ao7.pdb.gz", "wt") as fh:
         fh.write("ATOM\n")

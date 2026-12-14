@@ -5,6 +5,14 @@ description: Use TCRen to annotate TCR–pMHC structures, rank candidate recepto
 
 # TCRen
 
+TCRen 4.11.0 uses Native141226 for the directed TCR–peptide potential
+(`tcren2` or `native141226`). Both MHC interfaces retain MJ. Select
+`released_tcren2` (alias `native2026`) for the 4.10.0 matrix or
+`original_tcren` for the archived Karnaukhov et al. table. The compatibility
+name `karnaukhov2022` continues to select the May 2026 classic revision.
+Recompute scores together when changing references. Previously fitted
+calibrations and the optional EM model retain their original training sets.
+
 Use the installed CLI or public API for calculations; keep dataset selection,
 private identity maps and publication formatting in their owning projects.
 Start with `tcren --help` and the chosen command's `--help`. Do not reconstruct

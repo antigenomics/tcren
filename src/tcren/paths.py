@@ -2,7 +2,7 @@
 
 The library's runtime dataset lives under :func:`tcren_home` --- the source checkout when
 tcren is run from one, ``$TCREN_HOME`` when set, and a user cache directory otherwise. It holds
-the canonical ``Native2026`` structure set (HF ``isalgo/tcren_structures``, gitignored),
+the default ``Native141226`` structure set (HF ``isalgo/tcren_structures``, gitignored),
 ``PDB_date.tsv`` and the built MHC allele reference. Structures are fetched lazily; nothing here
 is bundled into the installed package, except ``Canonical2026``'s ``orient_metadata.json``, which
 rides in ``tcren/data/`` so an installed ``superimpose`` can describe the database it fetched.
@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 
 
+NATIVE141226 = "Native141226"
 NATIVE2026 = "Native2026"
 CANONICAL2026 = "Canonical2026"
 # The canonical reference structures (and full Native2026 set) live in this HF dataset.
@@ -49,9 +50,9 @@ def data_dir() -> Path:
     return Path(env) if env else tcren_home() / "data"
 
 
-def native_dir() -> Path:
-    """Directory holding the canonical ``Native2026`` structures (``data/Native2026``)."""
-    return data_dir() / NATIVE2026
+def native_dir(folder: str = NATIVE141226) -> Path:
+    """Structure directory for the requested native panel."""
+    return data_dir() / folder
 
 
 def canonical_dir() -> Path:
@@ -65,7 +66,7 @@ def canonical_dir() -> Path:
 
 
 def _local_reference(pdb_id: str) -> Path | None:
-    """A Native2026 structure file for ``pdb_id`` under the data dir, if present locally."""
+    """A Native141226 structure file for ``pdb_id`` under the data dir, if present locally."""
     base = native_dir()
     for suffix in STRUCTURE_SUFFIXES:
         for name in (f"{pdb_id}{suffix}", f"{pdb_id}{suffix}.gz"):
@@ -75,7 +76,7 @@ def _local_reference(pdb_id: str) -> Path | None:
     return None
 
 
-def _fetch_reference_from_hf(pdb_id: str, folder: str = NATIVE2026) -> Path | None:
+def _fetch_reference_from_hf(pdb_id: str, folder: str = NATIVE141226) -> Path | None:
     """Download (and cache) a single reference structure from the HF dataset.
 
     Returns the cached file path, or ``None`` if ``huggingface_hub`` is missing or the file
@@ -99,7 +100,7 @@ def _fetch_reference_from_hf(pdb_id: str, folder: str = NATIVE2026) -> Path | No
 def reference_structure_path(pdb_id: str) -> Path:
     """Resolve a canonical reference structure by id (plain/gzipped PDB/mmCIF).
 
-    Looks under ``data/Native2026`` first; if absent (e.g. a pip-installed library with no
+    Looks under ``data/Native141226`` first; if absent (e.g. a pip-installed library with no
     repo ``data/``), lazily downloads it from the HF dataset into the HF cache. This makes
     orienting a new, non-canonical structure work out of the box for both the library and CLI.
 
@@ -113,5 +114,5 @@ def reference_structure_path(pdb_id: str) -> Path:
         return fetched
     raise FileNotFoundError(
         f"{pdb_id} not found in {native_dir()} and could not be fetched from {HF_REPO}. "
-        f"Populate Native2026 (`tcren paper bootstrap`) or install `huggingface_hub`."
+        f"Populate Native141226 (`tcren paper bootstrap`) or install `huggingface_hub`."
     )
