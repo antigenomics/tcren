@@ -231,10 +231,40 @@ contacted receptor residues. These rebuild the contact map. Fixed-map virtual
 substitution and the historical feature-table dPhi columns are different quantities.
 Do not silently switch them during reproduction.
 
+For per-interface energy, use `scoring` and retain `Phi_tcr_pep`,
+`Phi_tcr_mhc` and `Phi_pep_mhc`. With `--delta`, record the reference
+side, mode and exact output column. The peptide-reference `dPhi_peptide_sum`
+and receptor-reference `dPhi_tcr_sum` sum different interfaces. Match the angle-zero
+result to a static score computed with the same pose, potential and reference.
+See [inspection](https://docs.isalgo.dev/tcren/kit.html) for the distinction
+between `scoring`, fixed-template `score` and task-specific `screen`.
+
 Chemical v2 flags are multi-label and use all atomic witnesses; the nearest
 atom pair can hide other interactions. Hydrogen-bond flags are heavy-atom-compatible
 contacts, not explicit-hydrogen/angle verification. Preserve backbone/side-chain
 scope and count atom pairs, residue pairs and structures separately.
+
+## Rotation, clashes and mechanics
+
+Use the [docking geometry reference](https://docs.isalgo.dev/tcren/features.html#docking-geometry)
+for angle definitions. TCRen crossing or scanning angle and incident angle or
+pitch use TCRen landmarks. Check landmarks and frames before comparing them with
+external angle definitions. `dock_torsion` is a separate quantity in radians.
+An applied rotation or tilt is a displacement from a starting pose. Record the
+fixed and moving partners, axis, pivot, sign, rotation order and translation.
+
+Use the public API for contacts and scoring on each transformed structure.
+Record clash criteria separately from contact cutoffs, and preserve the pose
+before and after any displacement. Angular grids, elastic displacement and
+Boltzmann reductions from exploratory projects are project-side analyses.
+Verify installed commands before scripting. A rigid pMHC transform leaves its
+internal peptide–MHC score constant. An angular score integral has the units
+and interpretation of its stated model.
+
+Use [mechanics](https://docs.isalgo.dev/tcren/md-validation.html) for the released
+spring-network descriptors. Keep distinct partners, residue-graph cycles and
+atom-contact multiplicity separate. Associate rupture work or retained contacts
+with observed force-dependent lifetimes before interpreting a catch response.
 
 ## Reproduce and inspect
 
@@ -242,6 +272,14 @@ scope and count atom pairs, residue pairs and structures separately.
 Record version, source/reference hashes, exact memberships and masks. Compare
 scores and metrics on identical populations, retaining both gains and losses.
 Raw-coordinate reproduction and frozen-table replay are distinct checks.
+
+Join native confidence to the exact generated pose and retain model, rank and
+seed identity where available. Treat independently generated poses as samples.
+Apply the project’s declared representative or ensemble rule and keep one assay
+observation per candidate. Record missing confidence, a measured zero-contact
+interface and an unavailable structural descriptor separately. Build shortlist
+metrics from ranked candidate rows and adjudicated outcomes at the requested
+capacity, with filled slots, ties and unresolved calls accounted for.
 
 Historical `recognize`, `assess`, Potts and fitted contact commands remain available
 for their existing contracts; they are not the default screen. Read
